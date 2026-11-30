@@ -16,6 +16,7 @@ Body weight moves through the day, for example after meals, so one Weigh-in per 
 ## Proposed order
 
 Build #25 next, before workouts (#18) and backup (#28):
+
 - The first backup format (#28) can describe multiple Weigh-ins from the start, so it needs no early upgrade step.
 - #25 takes the next database migration (v2), and workouts follow it.
 - It changes existing code and is small, so it's a good first run of Decision → Spec → implementation → device checks.
@@ -28,6 +29,7 @@ Build #25 next, before workouts (#18) and backup (#28):
    - **C.** Average now, with an optional "morning" tag later.
 
    Averages mix fasted and after-meal readings, so they depend on when you weigh.
+
 2. **Editing a Weigh-in's time:** allow it, or limit edits to weight only (delete and re-add to fix a time).
 3. **Home label:** show "avg of N" when a Day has two or more Weigh-ins.
 4. **Table name:** `weigh_ins` (glossary term) instead of `weight_measurements`.
