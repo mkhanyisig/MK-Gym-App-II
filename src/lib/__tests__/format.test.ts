@@ -25,13 +25,7 @@ describe('formatDate', () => {
   });
 
   describe('west of UTC', () => {
-    const originalTz = process.env.TZ;
-    beforeAll(() => {
-      process.env.TZ = 'America/Los_Angeles';
-    });
-    afterAll(() => {
-      process.env.TZ = originalTz;
-    });
+    // The test run's time zone is America/Los_Angeles (jest.globalSetup.js).
 
     it('does not shift to the previous day', () => {
       // Parsing '2026-01-05' as UTC would show Jan 4 here; the local parse must not.
