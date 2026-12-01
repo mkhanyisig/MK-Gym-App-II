@@ -31,17 +31,24 @@ Issues carry one priority label:
 | `priority:P2` | Planned enhancements                     |
 | `priority:P3` | Future research and improvements         |
 
-Workflow: **Backlog → Refinement → Ready → In Progress → Review → Done**. Statuses are meant to live on a GitHub Project board, not in labels. An issue becomes **Ready** only once its open design decisions are approved.
+Each feature moves through:
+
+1. **Decision:** open design questions answered by the owner, recorded in one Decisions comment (the Decision issue template).
+2. **Spec:** the implementation contract (the Spec issue template). Approval adds the `ready-for-agent` label.
+3. **Build:** a small PR; CI checks must pass before it can merge.
+4. **Device checks:** verified on an iPhone, then the issue is closed with a short summary.
+
+Design notes in [docs/design/](design/) record the brainstorm and final decisions for larger features. Terms follow the [glossary](../GLOSSARY.md).
 
 ## Next up
 
-| Priority | Issue                                                                                                                      | Why                                                                                                                 |
-| -------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| P0       | [#27](https://github.com/mkhanyisig/MK-Gym-App-II/issues/27) Research: workout data lifecycle and integrity                | Decides source of truth, session lifecycle, atomic writes and history integrity **before** #18 and #19 start.       |
-| P1       | [#28](https://github.com/mkhanyisig/MK-Gym-App-II/issues/28) Offline data export, import and recovery                      | Protects on-device history from reinstalls and device loss. The contract comes first; implementation is a later PR. |
-| P1       | [#18](https://github.com/mkhanyisig/MK-Gym-App-II/issues/18), [#19](https://github.com/mkhanyisig/MK-Gym-App-II/issues/19) | First two workout steps, once #27's decisions are approved.                                                         |
-| P1       | [#25](https://github.com/mkhanyisig/MK-Gym-App-II/issues/25) Multiple daily weigh-ins with daily averages                  | Independent weight-tracking improvement; shares the next migration number with #18, so agree the migration order.   |
-| P3       | [#29](https://github.com/mkhanyisig/MK-Gym-App-II/issues/29) Research: personalized insights and recommendation strategy   | Rule-based, explainable recommendations; research only.                                                             |
+| Priority | Issue                                                                                                                                                                  | Status                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| P1       | [#25](https://github.com/mkhanyisig/MK-Gym-App-II/issues/25) Multiple daily Weigh-ins with daily averages                                                              | **Next.** Six open decisions in [the design note](design/multiple-weigh-ins.md); takes the next migration (v2). |
+| P1       | [#18](https://github.com/mkhanyisig/MK-Gym-App-II/issues/18), [#19](https://github.com/mkhanyisig/MK-Gym-App-II/issues/19) Workout foundation and spontaneous Sessions | Decisions approved ([design note](design/workout-data-lifecycle.md)); Specs to review. Migration after #25.     |
+| P1       | [#28](https://github.com/mkhanyisig/MK-Gym-App-II/issues/28) Offline data export, import and recovery                                                                  | Decision drafted; after #25, so the first backup format includes multiple Weigh-ins.                            |
+| P0       | [#27](https://github.com/mkhanyisig/MK-Gym-App-II/issues/27) Research: workout data lifecycle and integrity                                                            | **Decided** (D1–D8); closes when #18 lands.                                                                     |
+| P3       | [#29](https://github.com/mkhanyisig/MK-Gym-App-II/issues/29) Research: personalized insights and recommendation strategy                                               | Research only.                                                                                                  |
 
 ## Now: Workout journal MVP
 

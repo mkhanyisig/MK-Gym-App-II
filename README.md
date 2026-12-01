@@ -66,6 +66,17 @@ My Form. can be installed on an iPhone with Xcode and a free Apple ID. Personal 
 
 See the [Development Guide](docs/DEVELOPMENT.md) for prerequisites, signing, updates, data preservation and troubleshooting.
 
+## How This Is Built
+
+My Form. is a solo project, built in the open so anyone curious can follow the reasoning, not just the code. Each feature goes from a recorded **Decision** to a reviewed **Spec**, then a small pull request, then checks on a real iPhone. Every pull request must pass CI (format, typecheck, lint and tests) before it merges.
+
+| Read                                     | For                                                       |
+| ---------------------------------------- | --------------------------------------------------------- |
+| [Roadmap](docs/ROADMAP.md)               | What's done, what's next, and the workflow                |
+| [Design notes](docs/design/)             | The brainstorm and final decisions behind larger features |
+| [Glossary](GLOSSARY.md)                  | The shared vocabulary used in issues, code and UI         |
+| [Development Guide](docs/DEVELOPMENT.md) | Building, running and troubleshooting on iPhone           |
+
 ## Project Status 🏗️
 
-My Form. is under active development. Workout session logging and training analytics are coming next; the workout-related gauges on Home are placeholders until then.
+My Form. is under active development. Next up: multiple Weigh-ins per day with daily averages, then workout Session logging. The workout-related gauges on Home are placeholders until then.
