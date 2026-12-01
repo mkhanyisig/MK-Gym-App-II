@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 /** The app's single SQLite database. */
 export const DATABASE_NAME = 'myform.db';
 
-type Migration = (db: SQLiteDatabase) => Promise<void>;
+export type Migration = (db: SQLiteDatabase) => Promise<void>;
 
 /**
  * Schema migrations, in order. `MIGRATIONS[i]` upgrades the database from version
@@ -13,7 +13,7 @@ type Migration = (db: SQLiteDatabase) => Promise<void>;
  * never drop or rewrite tables that hold user data. Users' devices may be on any
  * earlier version.
  */
-const MIGRATIONS: Migration[] = [
+export const MIGRATIONS: readonly Migration[] = [
   // v1: daily body-weight entries, one per local calendar day.
   async (db) => {
     await db.execAsync(`
@@ -39,21 +39,30 @@ export const SCHEMA_VERSION = MIGRATIONS.length;
  * database at the last fully applied version rather than half-migrated. Errors are
  * thrown, never swallowed, so the app can't silently continue with a broken database.
  */
-export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
+export function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
+  return runMigrations(db, MIGRATIONS);
+}
+
+/**
+ * Applies `migrations` up to `migrations.length`. `migrateDbIfNeeded` passes the app's
+ * list; tests pass a candidate list to exercise a migration before it's registered.
+ */
+export async function runMigrations(db: SQLiteDatabase, migrations: readonly Migration[]): Promise<void> {
+  const target = migrations.length;
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let version = row?.user_version ?? 0;
 
-  if (version > SCHEMA_VERSION) {
+  if (version > target) {
     // Opened by a newer build (e.g. after downgrading the app). Refuse rather than
     // risk misreading or altering data written with a schema we don't know.
     throw new Error(
-      `Database schema v${version} is newer than this app supports (v${SCHEMA_VERSION}). Please update the app.`,
+      `Database schema v${version} is newer than this app supports (v${target}). Please update the app.`,
     );
   }
 
-  while (version < SCHEMA_VERSION) {
+  while (version < target) {
     const next = version + 1;
-    const migrate = MIGRATIONS[version];
+    const migrate = migrations[version];
     await db.withTransactionAsync(async () => {
       await migrate(db);
       // PRAGMA can't take bound parameters; `next` is an integer we computed.
