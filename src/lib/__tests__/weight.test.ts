@@ -31,13 +31,7 @@ describe('todayKey', () => {
   });
 
   describe('west of UTC', () => {
-    const originalTz = process.env.TZ;
-    beforeAll(() => {
-      process.env.TZ = 'America/Los_Angeles';
-    });
-    afterAll(() => {
-      process.env.TZ = originalTz;
-    });
+    // The test run's time zone is America/Los_Angeles (jest.globalSetup.js).
 
     it('stays on the local day late in the evening, when the UTC day has already changed', () => {
       const lateEvening = new Date(2026, 10, 27, 23, 30); // 23:30 local = next day in UTC
