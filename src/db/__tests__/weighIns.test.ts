@@ -1,15 +1,7 @@
-import { MIGRATIONS, runMigrations } from '@/db/database';
+import { migrateDbIfNeeded } from '@/db/database';
 import { createTestDb, type TestDb } from '@/db/testing/nodeSqliteDb';
 import { addWeighIn, listRecentDays, removeWeighIn, updateWeighInWeight, WeighInError } from '@/db/weighIns';
-import { createWeighInsMigration } from '@/db/weighInsMigration';
 import { uuidVersion } from '@/lib/uuid';
-
-/** A real in-memory SQLite at v2 (migration v2 isn't registered in the app yet). */
-async function createV2Db(): Promise<TestDb> {
-  const db = await createTestDb();
-  await runMigrations(db, [...MIGRATIONS, createWeighInsMigration()]);
-  return db;
-}
 
 // The test run's time zone is America/New_York (jest.globalSetup.js).
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
@@ -17,7 +9,7 @@ const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, ho
 describe('weigh_ins repository', () => {
   let db: TestDb;
   beforeEach(async () => {
-    db = await createV2Db();
+    db = await createTestDb();
   });
 
   describe('addWeighIn', () => {
@@ -142,11 +134,11 @@ describe('weigh_ins repository', () => {
     });
 
     it('includes migrated Weigh-ins, marked inferred, alongside new ones', async () => {
-      const legacyDb = await createTestDb();
+      const legacyDb = await createTestDb({ schemaVersion: 1 });
       await legacyDb.runAsync(
         "INSERT INTO weight_entries (date, weight_kg, created_at, updated_at) VALUES ('2026-11-26', 80, '2026-11-26T12:00:00.000Z', '2026-11-26T12:00:00.000Z')",
       );
-      await runMigrations(legacyDb, [...MIGRATIONS, createWeighInsMigration()]);
+      await migrateDbIfNeeded(legacyDb);
       await addWeighIn(legacyDb, { weightKg: 82, entryUnit: 'kg' }, at(26, 20));
 
       const [day] = await listRecentDays(legacyDb, 30);

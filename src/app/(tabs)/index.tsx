@@ -14,7 +14,7 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useNow } from '@/hooks/useNow';
 import { useProfile } from '@/hooks/useProfile';
-import { useWeightEntries } from '@/hooks/useWeightEntries';
+import { useWeighIns } from '@/hooks/useWeighIns';
 import { greeting, welcomeLine } from '@/lib/greeting';
 import { weightMetric } from '@/lib/weightMetric';
 import { fontFamily, spacing, type ThemeColors, useThemedStyles } from '@/theme';
@@ -71,7 +71,7 @@ function buildMetrics(weight: Metric): Metric[] {
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const { profile } = useProfile();
-  const { latest, previous, loaded, error } = useWeightEntries();
+  const { latest, previous, loaded, error } = useWeighIns();
   const now = useNow();
   const { width, height } = useWindowDimensions();
   const short = height < SHORT_SCREEN_HEIGHT;

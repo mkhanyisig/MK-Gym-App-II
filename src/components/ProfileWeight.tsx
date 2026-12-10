@@ -7,25 +7,27 @@ import { AppText } from '@/components/AppText';
 import { confirm } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { formatWeight, type UnitSystem } from '@/lib/units';
-import { canImportProfileWeight, todayKey, type WeightEntry } from '@/lib/weight';
+import { canImportProfileWeight, entryUnitFor, todayKey } from '@/lib/weight';
+import type { DailyWeight, EntryUnit, WeighIn } from '@/lib/weighIns';
 import { spacing, type ThemeColors, useThemedStyles } from '@/theme';
 
 type Props = {
   units: UnitSystem;
-  latest: WeightEntry | null;
+  /** The most recent recorded Day. */
+  latest: DailyWeight | null;
   /** The saved Profile weight (not unsaved edits), used for the optional import. */
   profileWeightKg: number | null;
   weighInsLoaded: boolean;
   weighInsError: Error | null;
-  entryCount: number;
-  logWeight: (date: string, weightKg: number) => Promise<WeightEntry>;
+  dayCount: number;
+  addWeighIn: (input: { weightKg: number; entryUnit: EntryUnit }) => Promise<WeighIn>;
 };
 
 type Feedback = { kind: 'success' | 'error'; message: string } | null;
 
 /**
- * Where Profile's weight comes from, plus a link to log one. With a weigh-in it shows
- * the latest entry and its day (the weight field is hidden elsewhere). Without, the
+ * Where Profile's weight comes from, plus a link to log one. With Weigh-ins it shows
+ * the latest Daily average and its Day (the weight field is hidden elsewhere). Without, the
  * Profile weight field is the fallback, and if it has a value the user can choose to
  * log it as today's weigh-in after confirming (never automatic, never backdated).
  */
@@ -35,8 +37,8 @@ export function ProfileWeight({
   profileWeightKg,
   weighInsLoaded,
   weighInsError,
-  entryCount,
-  logWeight,
+  dayCount,
+  addWeighIn,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
   const [saving, setSaving] = useState(false);
@@ -46,7 +48,7 @@ export function ProfileWeight({
     return weight ? `${weight.value} ${weight.unit}` : '';
   };
 
-  const canImport = canImportProfileWeight({ profileWeightKg, weighInsLoaded, entryCount });
+  const canImport = canImportProfileWeight({ profileWeightKg, weighInsLoaded, dayCount });
 
   async function importProfileWeight() {
     if (profileWeightKg == null) return;
@@ -60,7 +62,7 @@ export function ProfileWeight({
     setSaving(true);
     setFeedback(null);
     try {
-      await logWeight(today, profileWeightKg);
+      await addWeighIn({ weightKg: profileWeightKg, entryUnit: entryUnitFor(units) });
       setFeedback({ kind: 'success', message: `Saved ${label(profileWeightKg)} as today’s weigh-in.` });
     } catch {
       setFeedback({
@@ -77,14 +79,16 @@ export function ProfileWeight({
       {latest ? (
         <View
           accessible
-          accessibilityLabel={`Current weight, ${formatWeight(latest.weightKg, units)?.spoken}, logged ${formatDate(latest.date)}`}
+          accessibilityLabel={`Current weight, ${formatWeight(latest.averageKg, units)?.spoken}, ${
+            latest.count >= 2 ? `average of ${latest.count} weigh-ins on` : 'logged'
+          } ${formatDate(latest.day)}`}
         >
           <AppText variant="small" tone="muted">
             Current weight
           </AppText>
-          <AppText style={styles.weight}>{label(latest.weightKg)}</AppText>
+          <AppText style={styles.weight}>{label(latest.averageKg)}</AppText>
           <AppText variant="small" tone="muted">
-            Latest weigh-in · {formatDate(latest.date)}
+            {latest.count >= 2 ? `Avg of ${latest.count}` : 'Latest weigh-in'} · {formatDate(latest.day)}
           </AppText>
         </View>
       ) : (

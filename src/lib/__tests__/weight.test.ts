@@ -1,14 +1,22 @@
 import {
   canImportProfileWeight,
   currentWeight,
-  findEntryForDay,
+  entryUnitFor,
   isDayKey,
   isValidWeightKg,
-  planWeightSave,
+  sameDisplayedWeight,
   todayKey,
   weightChange,
-  type WeightEntry,
 } from '@/lib/weight';
+import type { DailyWeight } from '@/lib/weighIns';
+
+/** A recorded Day summary; these rules only read its day, average and count. */
+const entry = (day: string, averageKg: number, count = 1): DailyWeight => ({
+  day,
+  averageKg,
+  count,
+  weighIns: [],
+});
 
 describe('todayKey', () => {
   it('formats the local day as YYYY-MM-DD with zero padding', () => {
@@ -72,15 +80,7 @@ describe('isValidWeightKg', () => {
   });
 });
 
-describe('weightChange', () => {
-  const entry = (date: string, weightKg: number): WeightEntry => ({
-    id: 1,
-    date,
-    weightKg,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  });
-
+describe('weightChange (between Daily averages)', () => {
   it('is null with fewer than two entries', () => {
     expect(weightChange(null, null)).toBeNull();
     expect(weightChange(entry('2026-11-27', 75), null)).toBeNull();
@@ -103,82 +103,29 @@ describe('weightChange', () => {
   });
 });
 
-describe('saving from the weight form', () => {
-  const make = (id: number, date: string, weightKg: number): WeightEntry => ({
-    id,
-    date,
-    weightKg,
-    createdAt: '2026-11-20T08:00:00.000Z',
-    updatedAt: '2026-11-20T08:00:00.000Z',
-  });
-  const today = '2026-11-27';
-  const todayEntry = make(2, today, 75);
-  const older = make(1, '2026-11-25', 76);
-
-  it('findEntryForDay finds the day or returns null', () => {
-    expect(findEntryForDay([todayEntry, older], today)).toBe(todayEntry);
-    expect(findEntryForDay([older], today)).toBeNull();
-  });
-
-  it('creates when today has no weigh-in', () => {
-    expect(
-      planWeightSave({ weightKg: 74.8, today, entries: [older], editing: null, units: 'metric' }),
-    ).toEqual({
-      kind: 'create',
-      date: today,
-      weightKg: 74.8,
-    });
-  });
-
-  it('asks to replace when today is already logged with a different value', () => {
-    expect(
-      planWeightSave({ weightKg: 74.2, today, entries: [todayEntry, older], editing: null, units: 'metric' }),
-    ).toEqual({ kind: 'replace', existing: todayEntry, weightKg: 74.2 });
-  });
-
-  it('updates the entry being edited, keeping it (not today) as the target', () => {
-    expect(
-      planWeightSave({
-        weightKg: 75.5,
-        today,
-        entries: [todayEntry, older],
-        editing: older,
-        units: 'metric',
-      }),
-    ).toEqual({ kind: 'update', existing: older, weightKg: 75.5 });
-  });
-
-  it("treats a value that displays the same as unchanged, in the user's units", () => {
-    expect(
-      planWeightSave({ weightKg: 75.04, today, entries: [todayEntry], editing: null, units: 'metric' }),
-    ).toEqual({ kind: 'unchanged', existing: todayEntry });
-    // 75 kg shows as 165.3 lbs; typing 165.3 lbs back is not a change.
-    expect(
-      planWeightSave({
-        weightKg: 165.3 * 0.45359237,
-        today,
-        entries: [todayEntry],
-        editing: null,
-        units: 'imperial',
-      }),
-    ).toEqual({ kind: 'unchanged', existing: todayEntry });
+describe('entryUnitFor', () => {
+  it('records the unit the weight was typed in', () => {
+    expect(entryUnitFor('metric')).toBe('kg');
+    expect(entryUnitFor('imperial')).toBe('lb');
   });
 });
 
-describe('currentWeight (the single rule for Home, Profile and BMI)', () => {
-  const entry = (date: string, weightKg: number): WeightEntry => ({
-    id: 1,
-    date,
-    weightKg,
-    createdAt: 'x',
-    updatedAt: 'x',
+describe('sameDisplayedWeight', () => {
+  it("compares what the user sees, in the user's units", () => {
+    expect(sameDisplayedWeight(75.04, 75, 'metric')).toBe(true);
+    expect(sameDisplayedWeight(75.2, 75, 'metric')).toBe(false);
+    // 75 kg shows as 165.3 lbs; typing 165.3 lbs back is not a change.
+    expect(sameDisplayedWeight(165.3 * 0.45359237, 75, 'imperial')).toBe(true);
   });
+});
 
-  it('prefers the latest weigh-in over the Profile weight', () => {
-    expect(currentWeight(entry('2026-11-27', 74.2), 80)).toEqual({
+describe('currentWeight (the single rule for Home, Form, Profile and BMI)', () => {
+  it('prefers the latest Daily average over the Profile weight', () => {
+    expect(currentWeight(entry('2026-11-27', 74.2, 3), 80)).toEqual({
       source: 'weigh-in',
       weightKg: 74.2,
       date: '2026-11-27',
+      count: 3,
     });
   });
 
@@ -193,14 +140,14 @@ describe('currentWeight (the single rule for Home, Profile and BMI)', () => {
 });
 
 describe('canImportProfileWeight', () => {
-  const base = { profileWeightKg: 74.8, weighInsLoaded: true, entryCount: 0 };
+  const base = { profileWeightKg: 74.8, weighInsLoaded: true, dayCount: 0 };
 
   it('offers the import only with a Profile weight and no weigh-ins, once loaded', () => {
     expect(canImportProfileWeight(base)).toBe(true);
   });
 
   it('does not offer it otherwise', () => {
-    expect(canImportProfileWeight({ ...base, entryCount: 1 })).toBe(false);
+    expect(canImportProfileWeight({ ...base, dayCount: 1 })).toBe(false);
     expect(canImportProfileWeight({ ...base, profileWeightKg: null })).toBe(false);
     expect(canImportProfileWeight({ ...base, profileWeightKg: -2 })).toBe(false);
     // Not before weigh-ins have loaded: there might already be some.

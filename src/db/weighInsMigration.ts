@@ -5,10 +5,9 @@ import { expoSha1, uuidV5, type Sha1 } from '@/lib/uuid';
  * Migration v2 (#25, spec #36): copies every `weight_entries` row into a new
  * `weigh_ins` table, which allows several Weigh-ins per Day.
  *
- * NOT REGISTERED YET. It isn't in `MIGRATIONS` (src/db/database.ts), so the app never
- * runs it. PR 2 registers it together with switching every screen to `weigh_ins`, so
- * nothing can write to the old table after the copy. Activation on the owner's real
- * install also waits for the release backup gate (#36, decision 11).
+ * Registered in `MIGRATIONS` (src/db/database.ts) in the same change that switched every
+ * screen to `weigh_ins`, so nothing writes to the old table after the copy. Installing
+ * it on the owner's real install waits for the release backup gate (#36, decision 11).
  *
  * `runMigrations` runs this and the `user_version` bump in one transaction: any throw
  * below rolls back the new table, every copied row and the version bump.

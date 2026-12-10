@@ -8,10 +8,11 @@ import { Screen } from '@/components/Screen';
 import { useAlertAudibility } from '@/hooks/useAlertAudibility';
 import { useNow } from '@/hooks/useNow';
 import { useReminders } from '@/hooks/useReminders';
-import { useWeightEntries } from '@/hooks/useWeightEntries';
+import { useWeighIns } from '@/hooks/useWeighIns';
 import { formatReminderHours, nextReminder } from '@/lib/reminders';
 import type { AlertAudibility } from '@/lib/notificationPermission';
-import { findEntryForDay, todayKey } from '@/lib/weight';
+import { todayKey } from '@/lib/weight';
+import { hasWeighInOnDay } from '@/lib/weighIns';
 import { requestNotificationPermission } from '@/notifications/setup';
 import { spacing, type ThemeColors, useAppTheme, useThemedStyles } from '@/theme';
 
@@ -20,9 +21,9 @@ export default function NotificationsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useAppTheme();
   const reminders = useReminders();
-  const { entries } = useWeightEntries();
+  const { days } = useWeighIns();
   const now = useNow();
-  const loggedToday = findEntryForDay(entries, todayKey(now)) != null;
+  const loggedToday = hasWeighInOnDay(days, todayKey(now));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 

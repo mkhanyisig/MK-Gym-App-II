@@ -7,78 +7,88 @@ import { EmptyState } from '@/components/EmptyState';
 import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { WeightEntryRow } from '@/components/WeightEntryRow';
+import { WeighInDay } from '@/components/WeighInDay';
 import { WeightForm } from '@/components/WeightForm';
-import { WeightEntryError } from '@/db/weightEntries';
+import { WeighInError } from '@/db/weighIns';
 import { useNow } from '@/hooks/useNow';
 import { useProfile } from '@/hooks/useProfile';
-import { useWeightEntries } from '@/hooks/useWeightEntries';
+import { useWeighIns } from '@/hooks/useWeighIns';
 import { confirm } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { formatWeight } from '@/lib/units';
-import { findEntryForDay, planWeightSave, todayKey, type WeightEntry } from '@/lib/weight';
+import { entryUnitFor, sameDisplayedWeight, todayKey } from '@/lib/weight';
+import { recordedTime, type WeighIn } from '@/lib/weighIns';
 import { spacing, type ThemeColors, useAppTheme, useThemedStyles } from '@/theme';
 
 type Feedback = { kind: 'success' | 'error'; message: string } | null;
 
 /** A user-facing message for a failed write. Never claims success. */
 function failureMessage(error: unknown, action: string): string {
-  if (error instanceof WeightEntryError) return error.message;
+  if (error instanceof WeighInError) return error.message;
   return `Couldn’t ${action}. Nothing was changed — please try again.`;
 }
 
+/** "Tue, Dec 9, 2026 · 7:42 AM", or just the date when the time wasn't recorded. */
+const whenLabel = (weighIn: WeighIn) => {
+  const time = recordedTime(weighIn);
+  return time ? `${formatDate(weighIn.day)} · ${time}` : formatDate(weighIn.day);
+};
+
+/**
+ * Log Weigh-ins and review recent Days. Saving always adds a Weigh-in (nothing is
+ * replaced); each Day shows its Daily average, and a Weigh-in can have its weight
+ * corrected or be deleted (#36 decisions 1 and 2).
+ */
 export default function WeightScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useAppTheme();
   const { profile } = useProfile();
   const units = profile.units;
-  const { entries, loading, error, refresh, logWeight, updateWeight, deleteWeight } = useWeightEntries();
+  const { days, loading, error, refresh, addWeighIn, updateWeighInWeight, removeWeighIn } = useWeighIns();
 
   const today = todayKey(useNow());
-  const todayEntry = findEntryForDay(entries, today);
-  const [editing, setEditing] = useState<WeightEntry | null>(null);
+  const todayDay = days.find((d) => d.day === today) ?? null;
+  const [editing, setEditing] = useState<WeighIn | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  // Bumped after each added Weigh-in, so the input clears for the next one.
+  const [added, setAdded] = useState(0);
   /** "74.8 kg" / "165 lbs" in the user's units. */
   const label = (kg: number) => {
     const weight = formatWeight(kg, units);
     return weight ? `${weight.value} ${weight.unit}` : '';
   };
 
-  // The entry the form currently prefills: the one being edited, else today's.
-  const target = editing ?? todayEntry;
+  function toggle(day: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (!next.delete(day)) next.add(day);
+      return next;
+    });
+  }
 
   async function save(weightKg: number) {
-    const plan = planWeightSave({ weightKg, today, entries, editing, units });
     setFeedback(null);
-
-    if (plan.kind === 'unchanged') {
+    if (editing && sameDisplayedWeight(weightKg, editing.weightKg, units)) {
       setEditing(null);
-      setFeedback({ kind: 'success', message: `No change — still ${label(plan.existing.weightKg)}.` });
+      setFeedback({ kind: 'success', message: `No change — still ${label(editing.weightKg)}.` });
       return;
-    }
-    if (plan.kind === 'replace') {
-      const ok = await confirm({
-        title: 'Replace today’s weigh-in?',
-        message: `Today is logged as ${label(plan.existing.weightKg)}. Replace it with ${label(plan.weightKg)}?`,
-        confirmLabel: 'Replace',
-      });
-      if (!ok) return;
     }
 
     setSaving(true);
     try {
-      if (plan.kind === 'update') {
-        await updateWeight(plan.existing.id, { weightKg: plan.weightKg });
+      if (editing) {
+        await updateWeighInWeight(editing.id, weightKg);
         setEditing(null);
         setFeedback({
           kind: 'success',
-          message: `Updated ${formatDate(plan.existing.date)} to ${label(plan.weightKg)}.`,
+          message: `Updated the weigh-in on ${whenLabel(editing)} to ${label(weightKg)}.`,
         });
       } else {
-        // create and replace both upsert today's row (replace keeps its id and created_at).
-        await logWeight(today, plan.weightKg);
-        setFeedback({ kind: 'success', message: `Saved ${label(plan.weightKg)} for today.` });
+        await addWeighIn({ weightKg, entryUnit: entryUnitFor(units) });
+        setAdded((n) => n + 1);
+        setFeedback({ kind: 'success', message: `Added ${label(weightKg)} for today.` });
       }
     } catch (e) {
       setFeedback({ kind: 'error', message: failureMessage(e, 'save your weigh-in') });
@@ -87,10 +97,13 @@ export default function WeightScreen() {
     }
   }
 
-  async function remove(entry: WeightEntry) {
+  async function remove(weighIn: WeighIn) {
+    const lastOfDay = days.find((d) => d.day === weighIn.day)?.count === 1;
     const ok = await confirm({
       title: 'Delete this weigh-in?',
-      message: `${formatDate(entry.date)}: ${label(entry.weightKg)}. This can’t be undone.`,
+      message: `${whenLabel(weighIn)}: ${label(weighIn.weightKg)}.${
+        lastOfDay ? ` ${formatDate(weighIn.day)} will have no weigh-ins.` : ''
+      } This can’t be undone.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -99,9 +112,9 @@ export default function WeightScreen() {
     setSaving(true);
     setFeedback(null);
     try {
-      await deleteWeight(entry.id);
-      if (editing?.id === entry.id) setEditing(null);
-      setFeedback({ kind: 'success', message: `Deleted the weigh-in for ${formatDate(entry.date)}.` });
+      await removeWeighIn(weighIn.id);
+      if (editing?.id === weighIn.id) setEditing(null);
+      setFeedback({ kind: 'success', message: `Deleted the weigh-in on ${whenLabel(weighIn)}.` });
     } catch (e) {
       setFeedback({ kind: 'error', message: failureMessage(e, 'delete that weigh-in') });
     } finally {
@@ -110,7 +123,7 @@ export default function WeightScreen() {
   }
 
   const unitWord = units === 'metric' ? 'kilograms' : 'pounds';
-  const firstLoad = loading && entries.length === 0;
+  const firstLoad = loading && days.length === 0;
 
   return (
     <Screen scroll>
@@ -120,27 +133,27 @@ export default function WeightScreen() {
           {editing ? 'Edit weigh-in' : 'Log weight'}
         </AppText>
         <AppText variant="small" tone="muted">
-          {editing ? formatDate(editing.date) : `Today · ${formatDate(today)}`}
+          {editing ? whenLabel(editing) : `Today · ${formatDate(today)}`}
         </AppText>
 
-        {!editing && todayEntry ? (
+        {!editing && todayDay ? (
           <AppText variant="small" tone="highlight">
-            Logged today: {label(todayEntry.weightKg)}. Saving a new value replaces it.
+            {todayDay.count === 1
+              ? `Logged today: ${label(todayDay.averageKg)}.`
+              : `Today’s average: ${label(todayDay.averageKg)} (avg of ${todayDay.count}).`}{' '}
+            Saving adds another weigh-in.
           </AppText>
         ) : null}
 
         <WeightForm
-          // Reset the input when what it edits, its saved value, or the units change.
-          key={`${target?.id ?? 'new'}-${target?.updatedAt ?? ''}-${units}`}
+          // Reset the input when what it edits, its saved value, or the units change, and
+          // after each added Weigh-in.
+          key={editing ? `${editing.id}-${editing.updatedAt}-${units}` : `new-${added}-${units}`}
           units={units}
-          initialWeightKg={target?.weightKg ?? null}
-          submitLabel={
-            editing ? 'Save changes' : todayEntry ? 'Update today’s weight' : 'Save today’s weight'
-          }
+          initialWeightKg={editing?.weightKg ?? null}
+          submitLabel={editing ? 'Save changes' : 'Add weigh-in'}
           inputLabel={
-            editing
-              ? `Weight for ${formatDate(editing.date)} in ${unitWord}`
-              : `Today’s weight in ${unitWord}`
+            editing ? `Weight for ${whenLabel(editing)} in ${unitWord}` : `Today’s weight in ${unitWord}`
           }
           saving={saving}
           onSubmit={(kg) => void save(kg)}
@@ -175,7 +188,7 @@ export default function WeightScreen() {
         {error ? (
           <View style={styles.readError} accessibilityRole="alert">
             <AppText variant="small" style={styles.errorText}>
-              Couldn’t load your weigh-ins{entries.length ? '; showing the last ones loaded' : ''}.
+              Couldn’t load your weigh-ins{days.length ? '; showing the last ones loaded' : ''}.
             </AppText>
             <AppButton title="Try again" variant="secondary" onPress={() => void refresh()} />
           </View>
@@ -183,23 +196,25 @@ export default function WeightScreen() {
 
         {firstLoad ? (
           <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading weigh-ins" />
-        ) : entries.length === 0 && !error ? (
+        ) : days.length === 0 && !error ? (
           <EmptyState message="No weigh-ins yet. Log your first one above." />
         ) : (
           <View>
-            {entries.map((entry) => (
-              <WeightEntryRow
-                key={entry.id}
-                entry={entry}
+            {days.map((day) => (
+              <WeighInDay
+                key={day.day}
+                day={day}
                 units={units}
-                isToday={entry.date === today}
-                isEditing={editing?.id === entry.id}
+                isToday={day.day === today}
+                expanded={expanded.has(day.day)}
+                onToggle={() => toggle(day.day)}
+                editingId={editing?.id ?? null}
                 disabled={saving}
-                onEdit={() => {
-                  setEditing(entry);
+                onEdit={(weighIn) => {
+                  setEditing(weighIn);
                   setFeedback(null);
                 }}
-                onDelete={() => void remove(entry)}
+                onDelete={(weighIn) => void remove(weighIn)}
               />
             ))}
           </View>
