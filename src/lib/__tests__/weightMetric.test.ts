@@ -1,14 +1,27 @@
 import { calculateBmi } from '@/lib/bmi';
-import { currentWeight, type WeightEntry } from '@/lib/weight';
+import { currentWeight } from '@/lib/weight';
+import { groupIntoDays, type DailyWeight } from '@/lib/weighIns';
 import { weightMetric } from '@/lib/weightMetric';
 
-const entry = (date: string, weightKg: number, id = 1): WeightEntry => ({
-  id,
-  date,
-  weightKg,
-  createdAt: 'x',
-  updatedAt: 'x',
-});
+let seq = 0;
+/** A recorded Day with one Weigh-in per weight given (its Daily average is their mean). */
+const entry = (day: string, ...weightsKg: number[]): DailyWeight =>
+  groupIntoDays(
+    weightsKg.map((weightKg, i) => {
+      seq += 1;
+      const at = `${day}T1${i}:00:00.000Z`;
+      return {
+        id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
+        day,
+        weightKg,
+        measuredAt: at,
+        measuredAtSource: 'recorded' as const,
+        entryUnit: 'kg' as const,
+        createdAt: at,
+        updatedAt: at,
+      };
+    }),
+  )[0];
 
 const ready = { loaded: true, error: null, units: 'metric' as const };
 
@@ -110,14 +123,40 @@ describe('Home weight gauge', () => {
   });
 });
 
+describe('Home weight gauge with several Weigh-ins in a Day', () => {
+  it('shows the Daily average with "avg of N", and still speaks the change', () => {
+    const metric = weightMetric({
+      ...ready,
+      latest: entry('2026-11-27', 74, 74.4, 75.2),
+      previous: entry('2026-11-26', 75),
+      profileWeightKg: null,
+    });
+    expect(metric).toMatchObject({ value: '74.5', unit: 'kg', caption: 'avg of 3' });
+    expect(metric.captionIcon).toBeUndefined();
+    expect(metric.accessibilityLabel).toMatch(
+      /^Weight, 74\.5 kilograms, average of 3 weigh-ins, down 0\.5 kilograms since .+\. Opens your weigh-ins\.$/,
+    );
+  });
+
+  it('shows the change, not "avg of 1", for a single Weigh-in', () => {
+    const metric = weightMetric({
+      ...ready,
+      latest: entry('2026-11-27', 74.2),
+      previous: entry('2026-11-26', 74, 75),
+      profileWeightKg: null,
+    });
+    expect(metric).toMatchObject({ caption: '−0.3 kg', captionIcon: 'arrow-down' });
+  });
+});
+
 describe('BMI uses the current-weight rule', () => {
-  const bmiFor = (latest: WeightEntry | null, profileWeightKg: number | null) => {
+  const bmiFor = (latest: DailyWeight | null, profileWeightKg: number | null) => {
     const current = currentWeight(latest, profileWeightKg);
     return calculateBmi(current.source === 'none' ? null : current.weightKg, 180);
   };
 
-  it('uses the latest weigh-in when there is one', () => {
-    expect(bmiFor(entry('2026-11-27', 81), 64.8)).toBeCloseTo(25, 5);
+  it('uses the latest Daily average when there is one', () => {
+    expect(bmiFor(entry('2026-11-27', 80, 82), 64.8)).toBeCloseTo(25, 5);
   });
 
   it('uses the Profile weight only when there are no weigh-ins', () => {

@@ -1,4 +1,4 @@
-import { averageKg, groupIntoDays, hasWeighInOnDay, type WeighIn } from '@/lib/weighIns';
+import { averageKg, groupIntoDays, hasWeighInOnDay, recordedTime, type WeighIn } from '@/lib/weighIns';
 
 let seq = 0;
 function weighIn(day: string, weightKg: number, measuredAt: string): WeighIn {
@@ -69,5 +69,21 @@ describe('hasWeighInOnDay', () => {
 
   it('is false for a Day without one', () => {
     expect(hasWeighInOnDay(days, '2026-11-27')).toBe(false);
+  });
+});
+
+describe('recordedTime', () => {
+  it('shows the clock time of a Weigh-in logged in the app', () => {
+    // 12:05Z is 7:05 in New York (the test run's zone, jest.globalSetup.js).
+    expect(recordedTime(weighIn('2026-11-26', 80, '2026-11-26T12:05:00.000Z'))).toMatch(/^7:05\sAM$/);
+  });
+
+  it('never shows an inferred (migrated) time', () => {
+    const migrated: WeighIn = {
+      ...weighIn('2026-11-26', 80, '2026-11-26T12:05:00.000Z'),
+      measuredAtSource: 'inferred',
+      entryUnit: null,
+    };
+    expect(recordedTime(migrated)).toBeNull();
   });
 });

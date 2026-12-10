@@ -1,11 +1,12 @@
-import { MIGRATIONS, SCHEMA_VERSION, runMigrations } from '@/db/database';
+import { MIGRATIONS, SCHEMA_VERSION, migrateDbIfNeeded, runMigrations } from '@/db/database';
 import { createTestDb, type TestDb } from '@/db/testing/nodeSqliteDb';
 import { createWeighInsMigration, legacyWeighInId, LEGACY_WEIGH_IN_NAMESPACE } from '@/db/weighInsMigration';
 import { expoSha1, uuidVersion, type Sha1 } from '@/lib/uuid';
 
 /**
- * Migration v2 is not registered yet: these tests run it through `runMigrations` with
- * a candidate list, exactly as `migrateDbIfNeeded` will once PR 2 registers it.
+ * Each test starts from a v1 database (legacy `weight_entries` only), seeds it, then
+ * migrates. Failure tests inject a SHA-1 through `runMigrations`, which is exactly what
+ * `migrateDbIfNeeded` runs with the app's list.
  */
 
 const LB = 0.45359237;
@@ -47,8 +48,11 @@ async function seedLegacy(db: TestDb) {
   }
 }
 
+/** A database at schema v1, as on a device before this update. */
+const v1Db = () => createTestDb({ schemaVersion: 1 });
+
 const migrateToV2 = (db: TestDb, sha1: Sha1 = expoSha1) =>
-  runMigrations(db, [...MIGRATIONS, createWeighInsMigration({ sha1 })]);
+  runMigrations(db, [MIGRATIONS[0], createWeighInsMigration({ sha1 })]);
 
 const userVersion = async (db: TestDb) =>
   (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version;
@@ -85,16 +89,21 @@ describe('legacy Weigh-in IDs (known vectors, #36)', () => {
   });
 });
 
-describe('migration v2 (inactive)', () => {
-  it('is not registered: the app still migrates to v1 only', async () => {
-    const db = await createTestDb();
-    expect(SCHEMA_VERSION).toBe(1);
-    expect(await userVersion(db)).toBe(1);
+describe('migration v2', () => {
+  it('is registered: the app migrates a v1 database to v2 on launch', async () => {
+    const db = await v1Db();
+    await seedLegacy(db);
     expect(await weighInsTableExists(db)).toBe(false);
+
+    await migrateDbIfNeeded(db);
+
+    expect(SCHEMA_VERSION).toBe(2);
+    expect(await userVersion(db)).toBe(2);
+    expect(await db.getAllAsync('SELECT id FROM weigh_ins')).toHaveLength(LEGACY.length);
   });
 
   it('copies every legacy row exactly once, with deterministic IDs and both timestamps', async () => {
-    const db = await createTestDb();
+    const db = await v1Db();
     await seedLegacy(db);
     const before = await legacyRows(db);
 
@@ -123,7 +132,7 @@ describe('migration v2 (inactive)', () => {
   });
 
   it('is a no-op when run again', async () => {
-    const db = await createTestDb();
+    const db = await v1Db();
     await seedLegacy(db);
     await migrateToV2(db);
     const after = await db.getAllAsync('SELECT * FROM weigh_ins ORDER BY id');
@@ -135,7 +144,7 @@ describe('migration v2 (inactive)', () => {
   });
 
   it('migrates an empty history', async () => {
-    const db = await createTestDb();
+    const db = await v1Db();
     await migrateToV2(db);
     expect(await userVersion(db)).toBe(2);
     expect(await db.getAllAsync('SELECT * FROM weigh_ins')).toEqual([]);
@@ -149,7 +158,7 @@ describe('migration v2 (inactive)', () => {
     }
 
     it('rolls back inserted rows and keeps user_version when copying fails partway', async () => {
-      const db = await createTestDb();
+      const db = await v1Db();
       await seedLegacy(db);
       const before = await legacyRows(db);
 
@@ -160,7 +169,7 @@ describe('migration v2 (inactive)', () => {
     });
 
     it('aborts before any write when the UUIDv5 self-test fails', async () => {
-      const db = await createTestDb();
+      const db = await v1Db();
       await seedLegacy(db);
       const before = await legacyRows(db);
       const brokenSha1: Sha1 = async () => new Uint8Array(20);
@@ -171,7 +180,7 @@ describe('migration v2 (inactive)', () => {
     });
 
     it('fails loudly, rather than skipping a row, if two rows get the same ID', async () => {
-      const db = await createTestDb();
+      const db = await v1Db();
       await seedLegacy(db);
       const before = await legacyRows(db);
       let calls = 0;
@@ -186,7 +195,7 @@ describe('migration v2 (inactive)', () => {
     });
 
     it('succeeds after a failed attempt, as on the next launch', async () => {
-      const db = await createTestDb();
+      const db = await v1Db();
       await seedLegacy(db);
       await expect(migrateToV2(db, failingAfter(2))).rejects.toThrow();
 
