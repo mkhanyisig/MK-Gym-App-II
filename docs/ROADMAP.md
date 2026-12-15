@@ -42,13 +42,14 @@ Design notes in [docs/design/](design/) record the brainstorm and final decision
 
 ## Next up
 
-| Priority | Issue                                                                                                                                                                  | Status                                                                                                          |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| P1       | [#25](https://github.com/mkhanyisig/MK-Gym-App-II/issues/25) Multiple daily Weigh-ins with daily averages                                                              | **Next.** Six open decisions in [the design note](design/multiple-weigh-ins.md); takes the next migration (v2). |
-| P1       | [#18](https://github.com/mkhanyisig/MK-Gym-App-II/issues/18), [#19](https://github.com/mkhanyisig/MK-Gym-App-II/issues/19) Workout foundation and spontaneous Sessions | Decisions approved ([design note](design/workout-data-lifecycle.md)); Specs to review. Migration after #25.     |
-| P1       | [#28](https://github.com/mkhanyisig/MK-Gym-App-II/issues/28) Offline data export, import and recovery                                                                  | Decision drafted; after #25, so the first backup format includes multiple Weigh-ins.                            |
-| P0       | [#27](https://github.com/mkhanyisig/MK-Gym-App-II/issues/27) Research: workout data lifecycle and integrity                                                            | **Decided** (D1–D8); closes when #18 lands.                                                                     |
-| P3       | [#29](https://github.com/mkhanyisig/MK-Gym-App-II/issues/29) Research: personalized insights and recommendation strategy                                               | Research only.                                                                                                  |
+| Priority | Issue                                                                                                                                                                  | Status                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1       | [#39](https://github.com/mkhanyisig/MK-Gym-App-II/issues/39) Weight Progress: historical trend chart on Form                                                           | **In progress.** Spec [#40](https://github.com/mkhanyisig/MK-Gym-App-II/issues/40) approved; implementation PR open. Marked Done after merge and device checks. |
+| P1       | [#25](https://github.com/mkhanyisig/MK-Gym-App-II/issues/25) Multiple daily Weigh-ins with daily averages                                                              | **Next.** Six open decisions in [the design note](design/multiple-weigh-ins.md); takes the next migration (v2).                                                 |
+| P1       | [#18](https://github.com/mkhanyisig/MK-Gym-App-II/issues/18), [#19](https://github.com/mkhanyisig/MK-Gym-App-II/issues/19) Workout foundation and spontaneous Sessions | Decisions approved ([design note](design/workout-data-lifecycle.md)); Specs to review. Migration after #25.                                                     |
+| P1       | [#28](https://github.com/mkhanyisig/MK-Gym-App-II/issues/28) Offline data export, import and recovery                                                                  | Decision drafted; after #25, so the first backup format includes multiple Weigh-ins.                                                                            |
+| P0       | [#27](https://github.com/mkhanyisig/MK-Gym-App-II/issues/27) Research: workout data lifecycle and integrity                                                            | **Decided** (D1–D8); closes when #18 lands.                                                                                                                     |
+| P3       | [#29](https://github.com/mkhanyisig/MK-Gym-App-II/issues/29) Research: personalized insights and recommendation strategy                                               | Research only.                                                                                                                                                  |
 
 ## Now: Workout journal MVP
 
@@ -96,6 +97,5 @@ Each one is settled in, or before, the step shown, and recorded in that PR's des
 
 - **Custom countdown "ding":** an original sound asset bundled via the notification plugin. Needs a development build.
 - **iOS Live Activities:** a live, interactive lock-screen and Dynamic Island countdown. Needs a development build and a widget extension.
-- **Weight trends:** a weight-history chart on Form with date-range filters, using real entries only.
 - **Training trends:** frequency, time trained and exercise progression on Form.
 - **Personalized recommendations:** after #29's research, starting with transparent rules (no ML, no tracking).
