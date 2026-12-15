@@ -50,6 +50,11 @@ export type ThemeColors = {
   control: string;
   /** The running countdown's progress ring (at least 3:1 on `background`). */
   progress: string;
+  /**
+   * The Weight Progress line and points, in the brand colours: burgundy by day, gold by
+   * night (burgundy is too faint on charcoal). At least 3:1 on `background`.
+   */
+  chart: string;
 };
 
 export type ColorScheme = 'light' | 'dark';
@@ -77,6 +82,7 @@ export const palettes: Record<ColorScheme, ThemeColors> = {
     onCaution: '#FFF8F0',
     control: '#DCCDB8',
     progress: '#B4600E',
+    chart: '#8E3A3E',
   },
   dark: {
     background: '#121214',
@@ -100,6 +106,7 @@ export const palettes: Record<ColorScheme, ThemeColors> = {
     onCaution: '#F5B05A',
     control: '#333338',
     progress: '#F2A541',
+    chart: '#F0CC85',
   },
 };
 

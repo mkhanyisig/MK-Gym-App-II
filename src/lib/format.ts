@@ -16,6 +16,11 @@ export function formatDate(iso: string): string {
   });
 }
 
+/** A Day key as a short date, e.g. "Dec 2" (locale-dependent), for chart labels. */
+export function formatShortDate(day: string): string {
+  return new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
 /** The local clock time of an ISO timestamp, e.g. "7:42 AM" (locale-dependent). */
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { WeightProgressCard } from '@/components/WeightProgressCard';
 import { useProfile } from '@/hooks/useProfile';
 import { useWeighIns } from '@/hooks/useWeighIns';
 import { bmiCategory, calculateBmi } from '@/lib/bmi';
@@ -42,7 +43,7 @@ function Stat({
 /**
  * The Form tab: a plain summary of the body metrics the app already records. It only
  * shows real data (weigh-ins, the Profile weight and height) and says what's missing
- * otherwise. Charts and training metrics come later.
+ * otherwise, plus the Weight Progress chart (#40). Training metrics come later.
  */
 export default function FormScreen() {
   const { colors } = useAppTheme();
@@ -152,6 +153,11 @@ export default function FormScreen() {
           />
         </View>
       )}
+
+      <View style={styles.section}>
+        <SectionHeader title="Weight Progress" />
+        <WeightProgressCard units={units} />
+      </View>
 
       <View style={styles.section}>
         <SectionHeader title="Training" />

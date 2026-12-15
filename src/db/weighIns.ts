@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { isValidWeightKg, todayKey } from '@/lib/weight';
+import { isDayKey, isValidWeightKg, todayKey } from '@/lib/weight';
 import { groupIntoDays, type DailyWeight, type EntryUnit, type WeighIn } from '@/lib/weighIns';
 import { isUuid, newUuid } from '@/lib/uuid';
 
@@ -14,7 +14,7 @@ import { isUuid, newUuid } from '@/lib/uuid';
 export type WeighInDb = Pick<SQLiteDatabase, 'getAllAsync' | 'getFirstAsync' | 'runAsync'>;
 
 export type WeighInErrorCode =
-  'invalid-weight' | 'invalid-unit' | 'invalid-id' | 'invalid-limit' | 'not-found';
+  'invalid-weight' | 'invalid-unit' | 'invalid-id' | 'invalid-limit' | 'invalid-day' | 'not-found';
 
 /** A rejected input or missing row. Database failures are thrown as SQLite's own errors. */
 export class WeighInError extends Error {
@@ -121,6 +121,36 @@ export async function listRecentDays(db: WeighInDb, dayLimit: number): Promise<D
      WHERE day IN (SELECT DISTINCT day FROM weigh_ins ORDER BY day DESC LIMIT ?)
      ORDER BY day DESC, measured_at ASC, id ASC`,
     [dayLimit],
+  );
+  return groupIntoDays(rows.map(toWeighIn));
+}
+
+/**
+ * Every recorded Day from `fromDay` to `toDay` (both included), newest first, each with
+ * its Daily average and Weigh-ins. A null bound is open, so `(null, null)` returns all
+ * history. Read-only; averages come from `groupIntoDays`, never from SQL (#40).
+ *
+ * Bounded ranges pass today as `toDay`, so a Day later than today (logged before
+ * travelling west) stays out of them; All passes no bounds and includes it (#40 D10).
+ */
+export async function listDaysBetween(
+  db: WeighInDb,
+  fromDay: string | null,
+  toDay: string | null,
+): Promise<DailyWeight[]> {
+  for (const bound of [fromDay, toDay]) {
+    if (bound !== null && !isDayKey(bound)) {
+      throw new WeighInError('invalid-day', `Not a valid Day key: "${bound}"`);
+    }
+  }
+  if (fromDay !== null && toDay !== null && fromDay > toDay) {
+    throw new WeighInError('invalid-day', `Range starts after it ends: ${fromDay} > ${toDay}`);
+  }
+  const rows = await db.getAllAsync<Row>(
+    `SELECT ${COLUMNS} FROM weigh_ins
+     WHERE (? IS NULL OR day >= ?) AND (? IS NULL OR day <= ?)
+     ORDER BY day DESC, measured_at ASC, id ASC`,
+    [fromDay, fromDay, toDay, toDay],
   );
   return groupIntoDays(rows.map(toWeighIn));
 }

@@ -1,6 +1,13 @@
 import { migrateDbIfNeeded } from '@/db/database';
 import { createTestDb, type TestDb } from '@/db/testing/nodeSqliteDb';
-import { addWeighIn, listRecentDays, removeWeighIn, updateWeighInWeight, WeighInError } from '@/db/weighIns';
+import {
+  addWeighIn,
+  listDaysBetween,
+  listRecentDays,
+  removeWeighIn,
+  updateWeighInWeight,
+  WeighInError,
+} from '@/db/weighIns';
 import { uuidVersion } from '@/lib/uuid';
 
 // The test run's time zone is America/New_York (jest.globalSetup.js).
@@ -145,6 +152,46 @@ describe('weigh_ins repository', () => {
       expect(day.averageKg).toBe(81);
       expect(day.weighIns.map((w) => w.measuredAtSource)).toEqual(['inferred', 'recorded']);
       expect(day.weighIns[0].entryUnit).toBeNull();
+    });
+  });
+
+  describe('listDaysBetween', () => {
+    beforeEach(async () => {
+      // Nov 20 (one), Nov 24 (three), Nov 26 (one), Nov 28 (one, "after today" below).
+      await addWeighIn(db, { weightKg: 81, entryUnit: 'kg' }, at(20, 7));
+      await addWeighIn(db, { weightKg: 80.1, entryUnit: 'kg' }, at(24, 7));
+      await addWeighIn(db, { weightKg: 80.2, entryUnit: 'kg' }, at(24, 13));
+      await addWeighIn(db, { weightKg: 80.4, entryUnit: 'kg' }, at(24, 20));
+      await addWeighIn(db, { weightKg: 79.9, entryUnit: 'kg' }, at(26, 7));
+      await addWeighIn(db, { weightKg: 79.5, entryUnit: 'kg' }, at(28, 7));
+    });
+
+    it('includes both boundary Days and excludes a Day after the upper bound', async () => {
+      const days = await listDaysBetween(db, '2026-11-20', '2026-11-26');
+      expect(days.map((d) => d.day)).toEqual(['2026-11-26', '2026-11-24', '2026-11-20']);
+    });
+
+    it('returns every Day, including a future-dated one, for (null, null)', async () => {
+      const days = await listDaysBetween(db, null, null);
+      expect(days.map((d) => d.day)).toEqual(['2026-11-28', '2026-11-26', '2026-11-24', '2026-11-20']);
+    });
+
+    it('groups several Weigh-ins into one Day with its Daily average', async () => {
+      const [day] = await listDaysBetween(db, '2026-11-24', '2026-11-24');
+      expect(day.count).toBe(3);
+      expect(day.averageKg).toBeCloseTo((80.1 + 80.2 + 80.4) / 3, 12);
+    });
+
+    it('matches listRecentDays when the range covers the same Days', async () => {
+      expect(await listDaysBetween(db, null, null)).toEqual(await listRecentDays(db, 30));
+    });
+
+    it.each([
+      ['2026-11-31', null],
+      [null, '26-11-2026'],
+      ['2026-11-26', '2026-11-20'],
+    ])('rejects bounds %p to %p with invalid-day', async (fromDay, toDay) => {
+      await expect(listDaysBetween(db, fromDay, toDay)).rejects.toMatchObject({ code: 'invalid-day' });
     });
   });
 
