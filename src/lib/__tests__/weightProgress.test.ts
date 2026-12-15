@@ -37,10 +37,11 @@ const days = (...entries: [string, ...number[]][]): DailyWeight[] =>
 const TODAY = '2026-12-15';
 
 describe('Day arithmetic and ranges', () => {
-  it('7d is today and the 6 Days before; 30d and 90d work the same way; All is open', () => {
+  it('7d is today and the 6 Days before; 14d, 30d and 60d work the same way; All is open', () => {
     expect(rangeStart('7d', TODAY)).toBe('2026-12-09');
+    expect(rangeStart('14d', TODAY)).toBe('2026-12-02');
     expect(rangeStart('30d', TODAY)).toBe('2026-11-16');
-    expect(rangeStart('90d', TODAY)).toBe('2026-09-17');
+    expect(rangeStart('60d', TODAY)).toBe('2026-10-17');
     expect(rangeStart('all', TODAY)).toBeNull();
   });
 

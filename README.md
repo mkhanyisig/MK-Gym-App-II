@@ -17,7 +17,7 @@ A personal, offline-first fitness companion for tracking training and physical p
 - **Home dashboard:** a personalized greeting and at-a-glance metric gauges, led by your current weight and its latest change.
 - **Weigh-ins:** log your weight as often as you like; each day shows the average of that day's weigh-ins. Review, correct or delete any weigh-in. Data is stored on the device.
 - **Daily reminders:** optional phone notifications at 10:00, 16:00 and 22:00 on days you haven't logged yet.
-- **Form:** a summary of your current weight, its latest change and your BMI, and a Weight Progress chart of your Daily averages over 7 days, 30 days, 90 days or all time. Training metrics are to come.
+- **Form:** a summary of your current weight, its latest change and your BMI, and a Weight Progress chart of your Daily averages over 7, 14, 30 or 60 days, or all time. Training metrics are to come.
 - **Profile and BMI:** name, height and body measurements, with BMI calculated from your current weight (the latest daily average). Open it from the ☰ menu.
 - **Metric or imperial:** kg/cm or lbs/ft-in throughout, with values stored in metric and converted for display.
 - **Clock:** a stopwatch with laps, and a countdown set with hour, minute and second wheels (or 30/60/90-second presets) that runs inside a progress ring. Both keep time if you leave or close the app. On your phone, a running countdown shows its end time on the lock screen and "Time's up" plays your alert sound.

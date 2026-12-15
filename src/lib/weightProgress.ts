@@ -8,19 +8,25 @@ import type { DailyWeight } from '@/lib/weighIns';
  * module only places them on a calendar.
  */
 
-export type ProgressRange = '7d' | '30d' | '90d' | 'all';
+export type ProgressRange = '7d' | '14d' | '30d' | '60d' | 'all';
 
 export const PROGRESS_RANGES: { value: ProgressRange; label: string }[] = [
   { value: '7d', label: '7d' },
+  { value: '14d', label: '14d' },
   { value: '30d', label: '30d' },
-  { value: '90d', label: '90d' },
+  { value: '60d', label: '60d' },
   { value: 'all', label: 'All' },
 ];
 
 /** The chart always opens on 7 days; the choice isn't saved (#39 D8). */
 export const DEFAULT_PROGRESS_RANGE: ProgressRange = '7d';
 
-const RANGE_DAYS: Record<Exclude<ProgressRange, 'all'>, number> = { '7d': 7, '30d': 30, '90d': 90 };
+const RANGE_DAYS: Record<Exclude<ProgressRange, 'all'>, number> = {
+  '7d': 7,
+  '14d': 14,
+  '30d': 30,
+  '60d': 60,
+};
 
 /** The smallest Y-axis span, in display units, so daily noise isn't exaggerated (#39 D4). */
 export const MIN_SPAN: Record<UnitSystem, number> = { metric: 2, imperial: 5 };
@@ -86,7 +92,8 @@ export type Progress = {
   summary: string;
 };
 
-const rangeLabel = (range: ProgressRange) =>
+/** "last 14 days" or "all time", for the summary and empty states. */
+export const rangeLabel = (range: ProgressRange) =>
   range === 'all' ? 'all time' : `last ${RANGE_DAYS[range]} days`;
 
 const spoken = (kg: number, units: UnitSystem) => formatWeight(kg, units)?.spoken ?? '';

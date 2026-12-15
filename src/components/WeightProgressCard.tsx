@@ -11,6 +11,7 @@ import {
   buildProgress,
   DEFAULT_PROGRESS_RANGE,
   PROGRESS_RANGES,
+  rangeLabel,
   type ProgressRange,
 } from '@/lib/weightProgress';
 import { spacing, useAppTheme } from '@/theme';
@@ -48,7 +49,7 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
   } else if (progress.points.length === 0) {
     body = (
       <EmptyState
-        message={range === 'all' ? 'No weigh-ins yet.' : `No weigh-ins in the ${rangeText(range)}.`}
+        message={range === 'all' ? 'No weigh-ins yet.' : `No weigh-ins in the ${rangeLabel(range)}.`}
         action={LOG_ACTION}
       />
     );
@@ -64,14 +65,13 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
         value={range}
         onChange={setRange}
         accessibilityLabel="Weight progress range"
+        selectedColor={colors.brand}
+        selectedTextColor={colors.onBrand}
       />
       {body}
     </View>
   );
 }
-
-const rangeText = (range: Exclude<ProgressRange, 'all'>) =>
-  ({ '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 90 days' })[range];
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md },
