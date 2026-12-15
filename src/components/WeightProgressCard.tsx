@@ -9,6 +9,7 @@ import { CHART_HEIGHT, WeightProgressChart } from '@/components/WeightProgressCh
 import { useWeightProgress } from '@/hooks/useWeightProgress';
 import { formatDate, formatShortDate } from '@/lib/format';
 import { formatWeight, type UnitSystem } from '@/lib/units';
+import { recordedTime } from '@/lib/weighIns';
 import {
   buildProgress,
   DEFAULT_PROGRESS_RANGE,
@@ -25,7 +26,8 @@ const TREND_ARROW = { up: '↑', down: '↓', same: '→' } as const;
 /**
  * The Weight Progress card on Form (#40). Top to bottom:
  * - an insight row: the shown Day's Daily average (the latest Day until you pick one),
- *   its date and how many Weigh-ins it averages (#40 A9);
+ *   its date and how many Weigh-ins it averages (#40 A9), then that Day's Weigh-ins,
+ *   read-only, with a link to edit them on the Weight screen (A12);
  * - range chips (always opening on 7 days, not saved, #39 D8);
  * - the chart, or an empty state. "Log a weigh-in" opens the existing Weight screen (D9d);
  * - with two or more Days, the change from the first to the last recorded Day in the
@@ -147,6 +149,35 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
               {formatDate(shown.day)} · {shown.count >= 2 ? `avg of ${shown.count} weigh-ins` : '1 weigh-in'}
             </AppText>
           </View>
+
+          {/* The Day's own Weigh-ins, read-only, so the average is traceable (#40 A12).
+              Editing stays on the Weight screen. */}
+          <View style={[styles.weighIns, { borderLeftColor: colors.border }]}>
+            {shown.weighIns.map((w) => {
+              const time = recordedTime(w);
+              const value = formatWeight(w.weightKg, units);
+              return (
+                <View
+                  key={w.id}
+                  style={styles.weighInRow}
+                  accessible
+                  accessibilityLabel={`${time ?? 'Time not recorded'}, ${value?.spoken ?? ''}`}
+                >
+                  <AppText variant="small" tone="muted">
+                    {time ?? 'Time not recorded'}
+                  </AppText>
+                  <AppText variant="small">
+                    {value?.value} {value?.unit}
+                  </AppText>
+                </View>
+              );
+            })}
+            <Link href="/weight" style={styles.editLink}>
+              <AppText variant="small" tone="highlight">
+                Edit in Weigh-ins →
+              </AppText>
+            </Link>
+          </View>
         </View>
       ) : null}
 
@@ -176,8 +207,11 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
-  header: { flexDirection: 'row' },
+  header: { gap: spacing.sm },
   insight: { flexShrink: 1, gap: 2 },
+  weighIns: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: spacing.sm, gap: 2 },
+  weighInRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  editLink: { alignSelf: 'flex-start', paddingVertical: 8, marginTop: -2 },
   trend: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: spacing.xs },
   trendRow: {
     flexDirection: 'row',
