@@ -44,6 +44,9 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const changeRange = (next: ProgressRange) => {
     setRange(next);
+    // Every range change starts fresh on the latest Day: returning to a range never
+    // restores an earlier selection (#40 A2).
+    setSelection(null);
     setBreakdownOpen(false);
   };
   const { days, today, loading, loaded, error, retry } = useWeightProgress(range);
