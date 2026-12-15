@@ -3,7 +3,6 @@ import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { CHART_HEIGHT, WeightProgressChart } from '@/components/WeightProgressChart';
@@ -201,12 +200,23 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
                   </View>
                 );
               })}
-              <AppButton
-                title="Edit in Weigh-ins"
-                variant="secondary"
+              {/* A compact pill in the chart colour. Its label uses `surface`: ivory on the
+                  burgundy of light mode, charcoal on the gold of dark mode, so it stays
+                  readable in both (white on gold would be about 1.4:1). */}
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => router.push('/weight')}
-                style={styles.editButton}
-              />
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.editButton,
+                  { backgroundColor: colors.chart },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppText variant="button" style={[styles.editButtonText, { color: colors.surface }]}>
+                  Edit in Weigh-ins
+                </AppText>
+              </Pressable>
             </View>
           ) : null}
         </View>
@@ -248,7 +258,15 @@ const styles = StyleSheet.create({
   insight: { flexShrink: 1, gap: 2 },
   weighIns: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: spacing.sm, gap: 2 },
   weighInRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  editButton: { alignSelf: 'flex-start', marginTop: spacing.sm },
+  editButton: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+    paddingVertical: 7,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  editButtonText: { fontSize: 11, lineHeight: 14, letterSpacing: 1 },
+  pressed: { opacity: 0.8 },
   trend: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: spacing.xs },
   trendRow: {
     flexDirection: 'row',
