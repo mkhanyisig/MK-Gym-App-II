@@ -1,5 +1,11 @@
 import { formatDate } from '@/lib/format';
-import { formatWeight, kgToLbs, type UnitSystem } from '@/lib/units';
+import {
+  type FormattedWeightChange,
+  formatWeight,
+  formatWeightChange,
+  kgToLbs,
+  type UnitSystem,
+} from '@/lib/units';
 import type { DailyWeight } from '@/lib/weighIns';
 
 /**
@@ -164,6 +170,27 @@ export function buildProgress(
   }
 
   return { points, startDay, endDay, segments, yMin, yMax, summary };
+}
+
+/**
+ * The change across the range: last point's Daily average minus the first's, in the
+ * user's units, via the app's one change formatter ("−1.4 kg", or "same" when it rounds
+ * to zero). Null with fewer than two points: one Day has no trend.
+ */
+export function rangeTrend(
+  points: readonly ProgressPoint[],
+  units: UnitSystem,
+): FormattedWeightChange | null {
+  if (points.length < 2) return null;
+  return formatWeightChange(points[points.length - 1].averageKg - points[0].averageKg, units);
+}
+
+/** The point the insight row shows: the selected Day if it's still plotted, else the latest. */
+export function shownPoint(
+  points: readonly ProgressPoint[],
+  selectedDay: string | null,
+): ProgressPoint | null {
+  return points.find((p) => p.day === selectedDay) ?? points[points.length - 1] ?? null;
 }
 
 /** The selected-value row, e.g. "Tue, Dec 9, 2026 · 80.4 kg · avg of 3" (#39 D6). */

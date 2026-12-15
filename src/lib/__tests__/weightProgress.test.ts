@@ -8,7 +8,9 @@ import {
   nearestPoint,
   rangeBounds,
   rangeStart,
+  rangeTrend,
   readout,
+  shownPoint,
   xFor,
   yFor,
   type ProgressPoint,
@@ -208,5 +210,40 @@ describe('positions and selection', () => {
     expect(readout({ day: TODAY, averageKg: 80, count: 1, value: 80 }, 'imperial').text).toBe(
       `${formatDate(TODAY)} · 176.4 lbs`,
     );
+  });
+});
+
+describe('trend and the shown point', () => {
+  const point = (day: string, averageKg: number): ProgressPoint => ({
+    day,
+    averageKg,
+    count: 1,
+    value: averageKg,
+  });
+
+  it('gives the change from the first to the last Day, signed, in the user units', () => {
+    const points = [point('2026-12-09', 81.4), point('2026-12-12', 82), point('2026-12-15', 80)];
+    expect(rangeTrend(points, 'metric')).toMatchObject({ value: '−1.4', unit: 'kg', direction: 'down' });
+    expect(rangeTrend([point('2026-12-09', 80), point('2026-12-15', 81)], 'imperial')).toMatchObject({
+      value: '+2.2',
+      unit: 'lbs',
+      direction: 'up',
+    });
+  });
+
+  it('calls a change that rounds to zero "same", and gives no trend for one or no Days', () => {
+    expect(rangeTrend([point('2026-12-09', 80), point('2026-12-15', 80.02)], 'metric')?.direction).toBe(
+      'same',
+    );
+    expect(rangeTrend([point('2026-12-15', 80)], 'metric')).toBeNull();
+    expect(rangeTrend([], 'metric')).toBeNull();
+  });
+
+  it('shows the selected Day while it is plotted, otherwise the latest Day', () => {
+    const points = [point('2026-12-09', 81), point('2026-12-15', 80)];
+    expect(shownPoint(points, '2026-12-09')?.day).toBe('2026-12-09');
+    expect(shownPoint(points, null)?.day).toBe('2026-12-15');
+    expect(shownPoint(points, '2026-11-01')?.day).toBe('2026-12-15');
+    expect(shownPoint([], null)).toBeNull();
   });
 });
