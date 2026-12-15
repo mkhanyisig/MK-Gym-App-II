@@ -12,6 +12,7 @@ import { MetricGrid } from '@/components/MetricGrid';
 import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SEED_MODE } from '@/dev/seedMode';
 import { useNow } from '@/hooks/useNow';
 import { useProfile } from '@/hooks/useProfile';
 import { useWeighIns } from '@/hooks/useWeighIns';
@@ -90,6 +91,16 @@ export default function HomeScreen() {
   return (
     <Screen scroll onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}>
       <View style={styles.page}>
+        {/* TEMPORARY (test/weight-progress-seed-data): marks synthetic data on Home only. */}
+        {SEED_MODE.kind === 'seed' ? (
+          <AppText
+            variant="label"
+            tone="highlight"
+            accessibilityLabel={`Seed data, ${SEED_MODE.scenario} scenario`}
+          >
+            Seed data · {SEED_MODE.scenario}
+          </AppText>
+        ) : null}
         {/* First screen: everything from the title to Begin Session fills the visible area.
             Recent starts just below, revealed by scrolling. */}
         <View

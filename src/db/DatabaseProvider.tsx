@@ -1,10 +1,13 @@
-import { SQLiteProvider } from 'expo-sqlite';
+import { type SQLiteDatabase, SQLiteProvider } from 'expo-sqlite';
 import { Component, type ReactNode, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db/database';
+import { assertSeedDatabaseName, initSeedDatabase, seedDatabaseName } from '@/dev/seedDatabase';
+import { SeedDelete, SeedReset } from '@/dev/SeedGate';
+import { SEED_MODE } from '@/dev/seedMode';
 import { isDatabaseLockedError, lockRetryDelay } from '@/db/openRetry';
 import { spacing, type ThemeColors, useAppTheme, useThemedStyles } from '@/theme';
 
@@ -19,6 +22,34 @@ import { spacing, type ThemeColors, useAppTheme, useThemedStyles } from '@/theme
  * automatically first, since it usually clears within a second or two.
  */
 export function DatabaseProvider({ children }: { children: ReactNode }) {
+  // TEMPORARY (test/weight-progress-seed-data): seed mode opens a seed file instead.
+  if (SEED_MODE.kind === 'delete') return <SeedDelete />;
+  if (SEED_MODE.kind === 'seed') {
+    const mode = SEED_MODE;
+    const name = assertSeedDatabaseName(seedDatabaseName(mode.scenario));
+    const provider = (
+      <RealDatabaseProvider databaseName={name} onInit={(db) => initSeedDatabase(db, mode)}>
+        {children}
+      </RealDatabaseProvider>
+    );
+    return mode.reset ? <SeedReset name={name}>{provider}</SeedReset> : provider;
+  }
+  return (
+    <RealDatabaseProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded}>
+      {children}
+    </RealDatabaseProvider>
+  );
+}
+
+function RealDatabaseProvider({
+  databaseName,
+  onInit,
+  children,
+}: {
+  databaseName: string;
+  onInit: (db: SQLiteDatabase) => Promise<void>;
+  children: ReactNode;
+}) {
   // Changing the key remounts SQLiteProvider, which reopens the database.
   const [attempt, setAttempt] = useState(0);
   // Automatic retries used so far; Try again starts a fresh round.
@@ -37,7 +68,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         setAttempt((n) => n + 1);
       }}
     >
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded}>
+      <SQLiteProvider databaseName={databaseName} onInit={onInit}>
         {children}
       </SQLiteProvider>
     </DatabaseErrorBoundary>
