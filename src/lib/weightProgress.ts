@@ -196,6 +196,16 @@ export function shownPoint(
   return points.find((p) => p.day === selectedDay) ?? points[points.length - 1] ?? null;
 }
 
+/**
+ * Days that belong to no segment (no recorded neighbour on either side). They have no
+ * line, so the chart must always draw their dot, even when plain dots are hidden on
+ * long ranges; otherwise a recorded Day would vanish (#39 D3).
+ */
+export function isolatedDays(progress: Pick<Progress, 'points' | 'segments'>): Set<string> {
+  const joined = new Set(progress.segments.flat().map((p) => p.day));
+  return new Set(progress.points.filter((p) => !joined.has(p.day)).map((p) => p.day));
+}
+
 /** X position of a Day across `width`. A one-Day domain sits in the middle. */
 export function xFor(day: string, startDay: string, endDay: string, width: number): number {
   const span = dayNumber(endDay) - dayNumber(startDay);
