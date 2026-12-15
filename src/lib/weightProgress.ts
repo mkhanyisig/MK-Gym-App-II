@@ -238,3 +238,18 @@ export function nearestPoint(
   }
   return best;
 }
+
+/** How far a finger may move (pt) and still count as a tap. */
+export const GESTURE_SLOP = 6;
+
+/**
+ * Classifies a touch on the chart by how far it has moved since it began. Only a tap or
+ * a mostly horizontal drag selects a Day; a mostly vertical move belongs to scrolling, so
+ * scrolling past the chart never changes the selection (#40 A11).
+ */
+export function gestureKind(dx: number, dy: number): 'tap' | 'horizontal' | 'vertical' {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ax <= GESTURE_SLOP && ay <= GESTURE_SLOP) return 'tap';
+  return ax > ay ? 'horizontal' : 'vertical';
+}

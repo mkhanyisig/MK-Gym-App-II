@@ -5,6 +5,7 @@ import {
   addDays,
   buildProgress,
   dayNumber,
+  gestureKind,
   nearestPoint,
   rangeBounds,
   rangeStart,
@@ -245,5 +246,23 @@ describe('trend and the shown point', () => {
     expect(shownPoint(points, null)?.day).toBe('2026-12-15');
     expect(shownPoint(points, '2026-11-01')?.day).toBe('2026-12-15');
     expect(shownPoint([], null)).toBeNull();
+  });
+});
+
+describe('gestureKind', () => {
+  it('treats no movement, or jitter within the slop, as a tap', () => {
+    expect(gestureKind(0, 0)).toBe('tap');
+    expect(gestureKind(5, -6)).toBe('tap');
+  });
+
+  it('lets the larger axis decide once the slop is passed', () => {
+    expect(gestureKind(20, 3)).toBe('horizontal');
+    expect(gestureKind(-12, 4)).toBe('horizontal');
+    expect(gestureKind(3, 25)).toBe('vertical');
+    expect(gestureKind(10, -14)).toBe('vertical');
+  });
+
+  it('gives an exact diagonal to scrolling, so a swipe never selects by accident', () => {
+    expect(gestureKind(10, 10)).toBe('vertical');
   });
 });
