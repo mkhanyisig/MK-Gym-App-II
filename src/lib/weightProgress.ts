@@ -6,7 +6,7 @@ import {
   kgToLbs,
   type UnitSystem,
 } from '@/lib/units';
-import type { DailyWeight } from '@/lib/weighIns';
+import type { DailyWeight, WeighIn } from '@/lib/weighIns';
 
 /**
  * Pure calculations for the Weight Progress chart (#40). No React, no SQL: the chart
@@ -79,6 +79,8 @@ export type ProgressPoint = {
   /** The Day's Daily average, unrounded kg. */
   averageKg: number;
   count: number;
+  /** The Day's Weigh-ins, oldest first, shown under the selected Day (#40 A12). */
+  weighIns: WeighIn[];
   /** The Daily average in display units, unrounded (rounding is for labels only). */
   value: number;
 };
@@ -135,6 +137,7 @@ export function buildProgress(
       day: d.day,
       averageKg: d.averageKg,
       count: d.count,
+      weighIns: d.weighIns,
       value: units === 'metric' ? d.averageKg : kgToLbs(d.averageKg),
     }))
     .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));

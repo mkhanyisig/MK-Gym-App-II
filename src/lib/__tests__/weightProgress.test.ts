@@ -126,6 +126,13 @@ describe('buildProgress', () => {
     expect(progress.points[1].value).toBeCloseTo((80.1 + 80.2 + 80.4) / 3, 12);
   });
 
+  it("keeps each Day's own Weigh-ins, oldest first, for the list under the selected Day", () => {
+    const input = days(['2026-12-15', 80.1, 80.2, 80.4]);
+    const [point] = buildProgress(input, '7d', TODAY, 'metric').points;
+    expect(point.weighIns).toBe(input[0].weighIns);
+    expect(point.weighIns.map((w) => w.weightKg)).toEqual([80.1, 80.2, 80.4]);
+  });
+
   it('keeps a bounded range inside its window, ending today', () => {
     const progress = buildProgress(
       days(['2026-12-08', 81], ['2026-12-09', 80], ['2026-12-16', 79]),
@@ -177,7 +184,7 @@ describe('buildProgress', () => {
 });
 
 describe('positions and selection', () => {
-  const point = (day: string): ProgressPoint => ({ day, averageKg: 80, count: 1, value: 80 });
+  const point = (day: string): ProgressPoint => ({ day, averageKg: 80, count: 1, value: 80, weighIns: [] });
   const points = ['2026-12-09', '2026-12-11', '2026-12-15'].map(point);
   const [start, end, width] = ['2026-12-09', '2026-12-15', 600] as const;
 
@@ -204,11 +211,11 @@ describe('positions and selection', () => {
   });
 
   it('reads out the Day and Daily average, with "avg of N" only for two or more', () => {
-    expect(readout({ day: TODAY, averageKg: 80.4, count: 3, value: 80.4 }, 'metric')).toEqual({
+    expect(readout({ day: TODAY, averageKg: 80.4, count: 3, value: 80.4, weighIns: [] }, 'metric')).toEqual({
       text: `${formatDate(TODAY)} · 80.4 kg · avg of 3`,
       spoken: `${formatDate(TODAY)}, 80.4 kilograms, average of 3 weigh-ins`,
     });
-    expect(readout({ day: TODAY, averageKg: 80, count: 1, value: 80 }, 'imperial').text).toBe(
+    expect(readout({ day: TODAY, averageKg: 80, count: 1, value: 80, weighIns: [] }, 'imperial').text).toBe(
       `${formatDate(TODAY)} · 176.4 lbs`,
     );
   });
@@ -220,6 +227,7 @@ describe('trend and the shown point', () => {
     averageKg,
     count: 1,
     value: averageKg,
+    weighIns: [],
   });
 
   it('gives the change from the first to the last Day, signed, in the user units', () => {
