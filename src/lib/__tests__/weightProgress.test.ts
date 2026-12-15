@@ -6,6 +6,7 @@ import {
   buildProgress,
   dayNumber,
   gestureKind,
+  isolatedDays,
   nearestPoint,
   rangeBounds,
   rangeStart,
@@ -102,6 +103,17 @@ describe('buildProgress', () => {
       ['2026-12-09', '2026-12-10'],
       ['2026-12-13', '2026-12-14', '2026-12-15'],
     ]);
+  });
+
+  it('lists the isolated Days, which must keep their dot on long ranges', () => {
+    const progress = buildProgress(
+      days(['2026-12-09', 81], ['2026-12-11', 80], ['2026-12-12', 80], ['2026-12-15', 79]),
+      '7d',
+      TODAY,
+      'metric',
+    );
+    expect([...isolatedDays(progress)]).toEqual(['2026-12-09', '2026-12-15']);
+    expect(isolatedDays(buildProgress([], '7d', TODAY, 'metric')).size).toBe(0);
   });
 
   it('gives an isolated Day no segment', () => {

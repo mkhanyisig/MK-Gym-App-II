@@ -5,17 +5,19 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-na
 import { AppText } from '@/components/AppText';
 import { formatShortDate } from '@/lib/format';
 import { formatWeight, lbsToKg, type UnitSystem } from '@/lib/units';
-import { gestureKind, nearestPoint, type Progress, xFor, yFor } from '@/lib/weightProgress';
+import { gestureKind, isolatedDays, nearestPoint, type Progress, xFor, yFor } from '@/lib/weightProgress';
 import { spacing, useAppTheme } from '@/theme';
 
 export const CHART_HEIGHT = 168;
-/** Room around the plot so the selected halo isn't clipped at the edges. */
-const INSET_X = 12;
+/** Room around the plot so the selected halo (r 14 plus its outline) isn't clipped at the edges. */
+const INSET_X = 18;
 /** Space above the top gridline for its value label. */
 const INSET_TOP = 22;
-const INSET_BOTTOM = 10;
-/** Gridline labels sit just above their line. */
-const LABEL_OFFSET = 17;
+/** Space below the bottom gridline for its value label, so it never sits on the data. */
+const INSET_BOTTOM = 24;
+/** The top label sits just above its line; the bottom label just below its line. */
+const LABEL_ABOVE = 17;
+const LABEL_BELOW = 3;
 /** Above this many points, plain dots are hidden; the line, latest and selected stay. */
 const DOT_LIMIT = 31;
 const GRADIENT_ID = 'weightProgressFill';
@@ -73,6 +75,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect, onTap
   const shown = points.find((p) => p.day === shownDay) ?? null;
   const latest = points[points.length - 1];
   const showDots = points.length <= DOT_LIMIT;
+  // A Day with no line must keep its dot, or it would vanish on long ranges (#39 D3).
+  const isolated = isolatedDays(progress);
 
   return (
     <View style={styles.container}>
@@ -138,7 +142,7 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect, onTap
             })}
 
             {points.map((p) =>
-              showDots || p === latest ? (
+              showDots || p === latest || isolated.has(p.day) ? (
                 <Circle
                   key={p.day}
                   cx={x(p.day)}
@@ -170,7 +174,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect, onTap
           </Svg>
         ) : null}
 
-        {/* Gridline values sit on the plot, above their lines, so the axes line up. */}
+        {/* Gridline values: the top one above its line, the bottom one below its line, so
+            neither sits on the data. */}
         {width > 0
           ? labelled.map((value, i) => (
               <AppText
@@ -178,7 +183,7 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect, onTap
                 variant="small"
                 tone="muted"
                 aria-hidden
-                style={[styles.gridLabel, { top: y(value) - LABEL_OFFSET }]}
+                style={[styles.gridLabel, { top: i === 0 ? y(value) - LABEL_ABOVE : y(value) + LABEL_BELOW }]}
               >
                 {axisLabel(value)}
               </AppText>
