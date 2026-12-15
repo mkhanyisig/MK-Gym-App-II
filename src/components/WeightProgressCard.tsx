@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { CHART_HEIGHT, WeightProgressChart } from '@/components/WeightProgressChart';
@@ -200,11 +201,12 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
                   </View>
                 );
               })}
-              <Link href="/weight" style={styles.editLink}>
-                <AppText variant="small" tone="highlight">
-                  Edit in Weigh-ins →
-                </AppText>
-              </Link>
+              <AppButton
+                title="Edit in Weigh-ins"
+                variant="secondary"
+                onPress={() => router.push('/weight')}
+                style={styles.editButton}
+              />
             </View>
           ) : null}
         </View>
@@ -246,7 +248,7 @@ const styles = StyleSheet.create({
   insight: { flexShrink: 1, gap: 2 },
   weighIns: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: spacing.sm, gap: 2 },
   weighInRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  editLink: { alignSelf: 'flex-start', paddingVertical: 8, marginTop: -2 },
+  editButton: { alignSelf: 'flex-start', marginTop: spacing.sm },
   trend: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: spacing.xs },
   trendRow: {
     flexDirection: 'row',
