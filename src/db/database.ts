@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { createWeighInsMigration } from '@/db/weighInsMigration';
+
 /** The app's single SQLite database. */
 export const DATABASE_NAME = 'myform.db';
 
@@ -26,6 +28,9 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `);
   },
+  // v2: `weigh_ins`, several Weigh-ins per Day (#25, spec #36). Copies every
+  // `weight_entries` row with a deterministic ID; `weight_entries` stays, read-only.
+  createWeighInsMigration(),
 ];
 
 /** The schema version this build of the app expects. */

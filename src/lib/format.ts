@@ -15,3 +15,8 @@ export function formatDate(iso: string): string {
     year: 'numeric',
   });
 }
+
+/** The local clock time of an ISO timestamp, e.g. "7:42 AM" (locale-dependent). */
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}

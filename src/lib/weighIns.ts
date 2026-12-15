@@ -1,9 +1,11 @@
 /**
  * Weigh-ins (several per Day) and their Daily averages (#25, spec #36).
  *
- * Pure functions only: the SQL lives in src/db/weighIns.ts. Not used by any screen yet;
- * PR 2 switches the app over from `weight_entries`.
+ * Pure functions only: the SQL lives in src/db/weighIns.ts, and screens read these
+ * through the shared store in src/hooks/useWeighIns.ts.
  */
+
+import { formatTime } from '@/lib/format';
 
 /** Where `measuredAt` came from. */
 export type MeasuredAtSource =
@@ -67,6 +69,14 @@ export function groupIntoDays(weighIns: readonly WeighIn[]): DailyWeight[] {
     });
 }
 
-/** True once a Day has at least one Weigh-in (used by reminders in PR 2). */
+/** True once a Day has at least one Weigh-in (reminders skip the rest of that Day). */
 export const hasWeighInOnDay = (days: readonly DailyWeight[], day: string): boolean =>
   days.some((d) => d.day === day && d.count > 0);
+
+/**
+ * The clock time to show for a Weigh-in, or null when there's no recorded time. A
+ * migrated Weigh-in's time is inferred, so it's never shown as if the user had
+ * recorded it (#36 decision 7, story 8).
+ */
+export const recordedTime = (weighIn: WeighIn): string | null =>
+  weighIn.measuredAtSource === 'recorded' ? formatTime(weighIn.measuredAt) : null;

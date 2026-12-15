@@ -6,10 +6,8 @@ import { isUuid, newUuid } from '@/lib/uuid';
 
 /**
  * All SQL for the `weigh_ins` table (migration v2, src/db/weighInsMigration.ts).
- * Same conventions as src/db/weightEntries.ts: the database is the first argument,
+ * The database is the first argument (from `useSQLiteContext()` in the app),
  * inputs are validated before any SQL, and errors are thrown, never swallowed.
- *
- * Not used by the app yet: PR 2 registers migration v2 and switches the screens.
  */
 
 /** The subset of expo-sqlite's database this module uses. */

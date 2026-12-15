@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { migrateDbIfNeeded } from '@/db/database';
+import { MIGRATIONS, runMigrations } from '@/db/database';
 
 /**
  * Test-only: a real in-memory SQLite (Node's built-in `node:sqlite`) behind the same
@@ -24,8 +24,13 @@ export type TestDb = SQLiteDatabase & {
   readCount(): number;
 };
 
-/** A fresh in-memory database, migrated to the current schema. */
-export async function createTestDb(): Promise<TestDb> {
+/**
+ * A fresh in-memory database, migrated to the current schema, or only up to
+ * `schemaVersion` (e.g. 1, to seed legacy rows before testing a later migration).
+ */
+export async function createTestDb({
+  schemaVersion = MIGRATIONS.length,
+}: { schemaVersion?: number } = {}): Promise<TestDb> {
   const { DatabaseSync } = jest.requireActual<{ DatabaseSync: new (path: string) => NodeDatabase }>(
     'node:sqlite',
   );
@@ -68,6 +73,6 @@ export async function createTestDb(): Promise<TestDb> {
   };
 
   const testDb = db as unknown as TestDb;
-  await migrateDbIfNeeded(testDb);
+  await runMigrations(testDb, MIGRATIONS.slice(0, schemaVersion));
   return testDb;
 }

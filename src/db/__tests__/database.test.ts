@@ -15,6 +15,10 @@ function fakeDb(startVersion: number, { failOn }: { failOn?: string } = {}) {
 
   const db = {
     getFirstAsync: async () => ({ user_version: userVersion }),
+    // Migration v2 reads legacy rows and its own copy: an empty history here. Its real
+    // SQL runs against SQLite in weighInsMigration.test.ts.
+    getAllAsync: async () => [],
+    runAsync: async () => ({ changes: 0, lastInsertRowId: 0 }),
     execAsync: async (sql: string) => {
       if (failOn && sql.includes(failOn)) throw new Error(`boom: ${failOn}`);
       const pragma = /PRAGMA user_version = (\d+)/.exec(sql);
@@ -46,12 +50,13 @@ describe('migrateDbIfNeeded', () => {
     const fake = fakeDb(0);
     await migrateDbIfNeeded(fake.db);
 
-    expect(SCHEMA_VERSION).toBe(1);
-    expect(fake.version()).toBe(1);
-    expect(fake.executed).toHaveLength(1);
+    expect(SCHEMA_VERSION).toBe(2);
+    expect(fake.version()).toBe(2);
+    expect(fake.executed).toHaveLength(2);
     expect(fake.executed[0]).toContain('CREATE TABLE IF NOT EXISTS weight_entries');
     expect(fake.executed[0]).toContain('date TEXT NOT NULL UNIQUE');
     expect(fake.executed[0]).toContain('CHECK (weight_kg > 0)');
+    expect(fake.executed[1]).toContain('CREATE TABLE weigh_ins');
   });
 
   it('runs each migration inside a transaction', async () => {

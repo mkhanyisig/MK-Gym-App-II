@@ -6,7 +6,7 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useProfile } from '@/hooks/useProfile';
-import { useWeightEntries } from '@/hooks/useWeightEntries';
+import { useWeighIns } from '@/hooks/useWeighIns';
 import { bmiCategory, calculateBmi } from '@/lib/bmi';
 import { formatDate } from '@/lib/format';
 import { formatWeight, formatWeightChange } from '@/lib/units';
@@ -47,7 +47,7 @@ function Stat({
 export default function FormScreen() {
   const { colors } = useAppTheme();
   const { profile, loading } = useProfile();
-  const weighIns = useWeightEntries();
+  const weighIns = useWeighIns();
 
   // Wait for weigh-ins too, so the Profile fallback never flashes up first.
   if (loading || (!weighIns.loaded && !weighIns.error)) {
@@ -90,9 +90,15 @@ export default function FormScreen() {
           label="Weight"
           value={weight.value}
           unit={weight.unit}
-          note={current.source === 'weigh-in' ? `Logged ${formatDate(current.date)}` : 'From your profile'}
+          note={
+            current.source === 'weigh-in'
+              ? `${current.count >= 2 ? `Avg of ${current.count} · ` : 'Logged '}${formatDate(current.date)}`
+              : 'From your profile'
+          }
           spoken={`Weight, ${weight.spoken}, ${
-            current.source === 'weigh-in' ? `logged ${formatDate(current.date)}` : 'from your profile'
+            current.source === 'weigh-in'
+              ? `${current.count >= 2 ? `average of ${current.count} weigh-ins on` : 'logged'} ${formatDate(current.date)}`
+              : 'from your profile'
           }`}
         />
       ) : (

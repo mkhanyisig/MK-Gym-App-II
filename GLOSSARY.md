@@ -22,15 +22,15 @@ _Avoid_: Timer (except the "Set timer" screen label)
 
 ## Body weight
 
-**Weigh-in** · _implemented_ (one per Day today; several per Day, #25)
-One recorded body-weight reading: weight (stored in kg at full precision), the time it was taken, and its local Day. Stored in `weight_entries` today. #25 proposes a `weigh_ins` table, and the existing structure stays until #25 is implemented.
-_Avoid_: Measurement, weight entry (in prose; `weight_entries` remains the current table name)
+**Weigh-in** · _implemented_ (several per Day, #25)
+One recorded body-weight reading: weight (stored in kg at full precision), the time it was taken, and its local Day. Stored in `weigh_ins`. Weigh-ins copied from the old one-per-Day `weight_entries` table (kept, read-only) have an inferred time, which is never shown.
+_Avoid_: Measurement, weight entry
 
 **Day** · _implemented_
 A local calendar day, stored as a day key (`YYYY-MM-DD`) when a Weigh-in is recorded, so travel or time-zone changes never move it.
 _Avoid_: Date (when it means the calendar day), UTC day
 
-**Daily average** · _planned (#25)_
+**Daily average** · _implemented_ (#25)
 The mean of a Day's Weigh-ins, from unrounded kg. Days without Weigh-ins have none: they're gaps, never filled.
 _Avoid_: Daily weight, mean weight
 
@@ -38,8 +38,8 @@ _Avoid_: Daily weight, mean weight
 The undated weight entered in Profile. A fallback, used until the first Weigh-in exists.
 _Avoid_: Starting weight, default weight
 
-**Current weight** · _implemented_ (rule changes with #25)
-The value shown as "your weight": the latest Weigh-in (the latest Daily average once #25 lands), otherwise the Profile weight, otherwise none.
+**Current weight** · _implemented_
+The value shown as "your weight": the latest Daily average, otherwise the Profile weight, otherwise none.
 _Avoid_: Latest weight
 
 **Body details** · _implemented_

@@ -9,7 +9,7 @@ import { MeasurementsForm } from '@/components/MeasurementsForm';
 import { ProfileWeight } from '@/components/ProfileWeight';
 import { Screen } from '@/components/Screen';
 import { type Profile, useProfile } from '@/hooks/useProfile';
-import { useWeightEntries } from '@/hooks/useWeightEntries';
+import { useWeighIns } from '@/hooks/useWeighIns';
 import { currentWeight } from '@/lib/weight';
 import { font, spacing, type ThemeColors, useAppTheme, useThemedStyles } from '@/theme';
 
@@ -17,7 +17,7 @@ export default function ProfileScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(makeStyles);
   const { profile, loading, save, clear } = useProfile();
-  const weighIns = useWeightEntries();
+  const weighIns = useWeighIns();
   const [draft, setDraft] = useState<Profile>(profile);
   // Bumped whenever the draft is replaced wholesale, so the measurements form re-syncs.
   const [formVersion, setFormVersion] = useState(0);
@@ -56,7 +56,7 @@ export default function ProfileScreen() {
   }
 
   const metric = draft.units === 'metric';
-  // One current-weight rule: the latest weigh-in, else the Profile weight (live edits included).
+  // One current-weight rule: the latest Daily average, else the Profile weight (live edits included).
   const current = currentWeight(weighIns.latest, draft.weightKg);
   const bmiWeightKg = current.source === 'none' ? null : current.weightKg;
 
@@ -121,8 +121,8 @@ export default function ProfileScreen() {
           profileWeightKg={profile.weightKg}
           weighInsLoaded={weighIns.loaded}
           weighInsError={weighIns.error}
-          entryCount={weighIns.entries.length}
-          logWeight={weighIns.logWeight}
+          dayCount={weighIns.days.length}
+          addWeighIn={weighIns.addWeighIn}
         />
         <MeasurementsForm
           key={`${draft.units}-${formVersion}`}

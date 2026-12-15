@@ -1,13 +1,15 @@
 import type { MetricCircleProps } from '@/components/MetricCircle';
 import { formatDate } from '@/lib/format';
 import { formatWeight, formatWeightChange, type UnitSystem } from '@/lib/units';
-import { currentWeight, weightChange, type WeightEntry } from '@/lib/weight';
+import { currentWeight, weightChange } from '@/lib/weight';
+import type { DailyWeight } from '@/lib/weighIns';
 
 type Metric = Omit<MetricCircleProps, 'size'>;
 
 type Input = {
-  latest: WeightEntry | null;
-  previous: WeightEntry | null;
+  /** The two most recent recorded Days. */
+  latest: DailyWeight | null;
+  previous: DailyWeight | null;
   profileWeightKg: number | null;
   units: UnitSystem;
   /** The first weigh-in read has succeeded. */
@@ -19,10 +21,11 @@ type Input = {
 const base = { label: 'Weight', href: '/weight' } as const;
 
 /**
- * The Home "Weight" gauge. Uses the single current-weight rule (latest weigh-in, else
- * the Profile weight marked "From profile", else empty). It shows a change only between
- * two recorded weigh-ins (never against the undated Profile weight), as a signed value
- * rather than a color. Until weigh-ins load it shows a neutral placeholder, so the
+ * The Home "Weight" gauge. Uses the single current-weight rule (latest Daily average,
+ * else the Profile weight marked "From profile", else empty). When the latest Day has
+ * two or more Weigh-ins the caption says "avg of N" (#36 decision 3); otherwise it shows
+ * the change between the two most recent Days (never against the undated Profile
+ * weight), as a signed value rather than a color. Both are always spoken. Until weigh-ins load it shows a neutral placeholder, so the
  * Profile fallback never flashes up before the real latest weigh-in.
  */
 export function weightMetric({ latest, previous, profileWeightKg, units, loaded, error }: Input): Metric {
@@ -65,18 +68,33 @@ export function weightMetric({ latest, previous, profileWeightKg, units, loaded,
   const changeSpoken =
     change && formatted ? `, ${formatted.spoken} since ${formatDate(change.sinceDate)}` : '';
   const moved = formatted && formatted.direction !== 'same' ? formatted : null;
-  // A neutral arrow beside the signed change, or a dash when there's no change to show:
-  // "No change" between two equal weigh-ins; "First log" when there's only one, so no
-  // change to report yet. (Kept short: the 4-across gauges fit about ten characters.)
-  const caption = moved ? `${moved.value} ${moved.unit}` : formatted ? 'No change' : 'First log';
-  const captionIcon = moved ? (moved.direction === 'down' ? 'arrow-down' : 'arrow-up') : 'remove';
   const spokenChange = changeSpoken || ', first weigh-in, no change to report yet';
+  const averaged = current.count >= 2;
+  const spokenAverage = averaged ? `, average of ${current.count} weigh-ins` : '';
+  // "avg of N" when the Day is averaged. Otherwise a neutral arrow beside the signed
+  // change, or a dash: "No change" between two equal Days; "First log" with only one
+  // Day, so no change to report yet. (Kept short: the 4-across gauges fit about ten
+  // characters.)
+  const caption = averaged
+    ? `avg of ${current.count}`
+    : moved
+      ? `${moved.value} ${moved.unit}`
+      : formatted
+        ? 'No change'
+        : 'First log';
+  const captionIcon = averaged
+    ? undefined
+    : moved
+      ? moved.direction === 'down'
+        ? 'arrow-down'
+        : 'arrow-up'
+      : 'remove';
   return {
     ...base,
     value: weight.value,
     unit: weight.unit,
     caption,
     captionIcon,
-    accessibilityLabel: `Weight, ${weight.spoken}${spokenChange}. Opens your weigh-ins.`,
+    accessibilityLabel: `Weight, ${weight.spoken}${spokenAverage}${spokenChange}. Opens your weigh-ins.`,
   };
 }
