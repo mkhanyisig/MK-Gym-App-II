@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { formatWeight, lbsToKg, type UnitSystem } from '@/lib/units';
@@ -10,7 +10,9 @@ import { spacing, useAppTheme } from '@/theme';
 const HEIGHT = 180;
 /** Room around the plot so points on the edges aren't clipped. */
 const INSET = 8;
-const POINT_RADIUS = 4;
+const POINT_RADIUS = 5;
+/** How strongly each joined run is shaded down to the baseline. */
+const FILL_OPACITY = 0.14;
 /** The Y-axis label column, also kept clear under the X labels so they line up with the plot. */
 const Y_LABEL_WIDTH = 64;
 
@@ -100,30 +102,48 @@ export function WeightProgressChart({ progress, units }: Props) {
                   x2={x(selected.day)}
                   y1={INSET}
                   y2={HEIGHT - INSET}
-                  stroke={colors.textMuted}
+                  stroke={colors.chart}
+                  strokeOpacity={0.6}
                   strokeWidth={1}
                   strokeDasharray="3 3"
                 />
               ) : null}
-              {segments.map((run) => (
-                <Path
-                  key={run[0].day}
-                  d={run.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.day)} ${y(p.value)}`).join(' ')}
-                  stroke={colors.accent}
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              ))}
+              {segments.map((run) => {
+                const line = run.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.day)} ${y(p.value)}`).join(' ');
+                const baseline = HEIGHT - INSET;
+                // Shading stops at the run's ends, so a gap stays empty too.
+                const area = `${line} L${x(run[run.length - 1].day)} ${baseline} L${x(run[0].day)} ${baseline} Z`;
+                return (
+                  <G key={run[0].day}>
+                    <Path d={area} fill={colors.chart} fillOpacity={FILL_OPACITY} />
+                    <Path
+                      d={line}
+                      stroke={colors.chart}
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </G>
+                );
+              })}
               {points.map((p) => (
-                <Circle key={p.day} cx={x(p.day)} cy={y(p.value)} r={POINT_RADIUS} fill={colors.accent} />
+                <Circle
+                  key={p.day}
+                  cx={x(p.day)}
+                  cy={y(p.value)}
+                  r={POINT_RADIUS}
+                  fill={colors.chart}
+                  stroke={colors.background}
+                  strokeWidth={2}
+                />
               ))}
               {selected ? (
                 <Circle
                   cx={x(selected.day)}
                   cy={y(selected.value)}
-                  r={POINT_RADIUS + 3}
-                  stroke={colors.accent}
+                  r={POINT_RADIUS + 4}
+                  stroke={colors.chart}
                   strokeWidth={2}
                   fill="none"
                 />

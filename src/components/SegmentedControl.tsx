@@ -9,6 +9,9 @@ type Props<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
+  /** Fill and text of the selected segment; defaults to `primary` / `onPrimary`. */
+  selectedColor?: string;
+  selectedTextColor?: string;
 };
 
 /** Pick one of a few options, e.g. System / Light / Dark. */
@@ -17,6 +20,8 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   accessibilityLabel,
+  selectedColor,
+  selectedTextColor,
 }: Props<T>) {
   const styles = useThemedStyles(makeStyles);
 
@@ -30,9 +35,21 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(option.value)}
             role="radio"
             aria-checked={selected}
-            style={[styles.segment, selected && styles.selected]}
+            style={[
+              styles.segment,
+              selected && styles.selected,
+              selected && selectedColor ? { backgroundColor: selectedColor } : null,
+            ]}
           >
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{option.label}</Text>
+            <Text
+              style={[
+                styles.label,
+                selected && styles.selectedLabel,
+                selected && selectedTextColor ? { color: selectedTextColor } : null,
+              ]}
+            >
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
