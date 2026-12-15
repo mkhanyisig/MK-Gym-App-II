@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
+import { formatShortDate } from '@/lib/format';
 import { formatWeight, lbsToKg, type UnitSystem } from '@/lib/units';
-import { nearestPoint, type Progress, xFor, yFor } from '@/lib/weightProgress';
+import { gestureKind, nearestPoint, type Progress, xFor, yFor } from '@/lib/weightProgress';
 import { spacing, useAppTheme } from '@/theme';
 
 export const CHART_HEIGHT = 168;
@@ -18,9 +19,6 @@ const LABEL_OFFSET = 17;
 /** Above this many points, plain dots are hidden; the line, latest and selected stay. */
 const DOT_LIMIT = 31;
 const GRADIENT_ID = 'weightProgressFill';
-
-const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 type Props = {
   /** From `buildProgress`, with at least one point. */
@@ -40,6 +38,9 @@ type Props = {
 export function WeightProgressChart({ progress, units, shownDay, onSelect }: Props) {
   const { colors } = useAppTheme();
   const [width, setWidth] = useState(0);
+  // Where the current touch began (page coordinates), to tell a tap or horizontal drag
+  // from a vertical scroll.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const { points, segments, startDay, endDay, yMin, yMax, summary } = progress;
   if (startDay === null || endDay === null || yMin === null || yMax === null) return null;
 
@@ -60,6 +61,12 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
   const select = (event: GestureResponderEvent) => {
     const point = nearestPoint(points, event.nativeEvent.locationX - INSET_X, startDay, endDay, plotWidth);
     if (point) onSelect(point.day);
+  };
+  /** The gesture so far: a tap, a horizontal drag (selects) or a vertical move (scrolls). */
+  const kindOf = (event: GestureResponderEvent) => {
+    const start = touchStart.current;
+    if (!start) return 'vertical';
+    return gestureKind(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y);
   };
 
   const shown = points.find((p) => p.day === shownDay) ?? null;
@@ -92,8 +99,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
                 y1={y(value)}
                 y2={y(value)}
                 stroke={colors.border}
-                strokeWidth={1}
-                strokeDasharray="2 4"
+                strokeOpacity={i === 1 ? 0.5 : 1}
+                strokeWidth={0.75}
               />
             ))}
 
@@ -104,8 +111,9 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
                 y1={INSET_TOP}
                 y2={baseline}
                 stroke={colors.chart}
-                strokeOpacity={0.45}
+                strokeOpacity={0.5}
                 strokeWidth={1}
+                strokeDasharray="3 4"
               />
             ) : null}
 
@@ -136,6 +144,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
                   cy={y(p.value)}
                   r={p === latest ? 4.5 : 3.5}
                   fill={colors.chart}
+                  // The shown Day stands out; the others step back.
+                  fillOpacity={p === shown ? 1 : 0.55}
                   stroke={colors.surface}
                   strokeWidth={2}
                 />
@@ -144,7 +154,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
 
             {shown ? (
               <G>
-                <Circle cx={x(shown.day)} cy={y(shown.value)} r={12} fill={colors.chart} fillOpacity={0.18} />
+                <Circle cx={x(shown.day)} cy={y(shown.value)} r={14} fill={colors.chart} fillOpacity={0.12} />
+                <Circle cx={x(shown.day)} cy={y(shown.value)} r={9} fill={colors.chart} fillOpacity={0.22} />
                 <Circle
                   cx={x(shown.day)}
                   cy={y(shown.value)}
@@ -173,26 +184,38 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
             ))
           : null}
 
-        {/* Touch layer, using the built-in responder system. It claims a touch only when it
-            starts (a tap), never mid-move, so a vertical swipe that starts elsewhere always
-            scrolls Form; a drag that began here keeps selecting until scrolling takes over. */}
+        {/* Touch layer, using the built-in responder system (#40 A11). Nothing is selected
+            when a finger lands: only a tap (released without moving) or a horizontal drag
+            selects. A vertical move does nothing here and Form's ScrollView takes it over,
+            so scrolling past the chart never changes the selection. */}
         <View
           style={StyleSheet.absoluteFill}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => false}
           onResponderTerminationRequest={() => true}
-          onResponderGrant={select}
-          onResponderMove={select}
+          onResponderGrant={(e) => {
+            touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+          }}
+          onResponderMove={(e) => {
+            if (kindOf(e) === 'horizontal') select(e);
+          }}
+          onResponderRelease={(e) => {
+            if (kindOf(e) === 'tap') select(e);
+            touchStart.current = null;
+          }}
+          onResponderTerminate={() => {
+            touchStart.current = null;
+          }}
         />
       </View>
 
       <View style={[styles.xLabels, startDay === endDay && styles.xLabelsSingle]} aria-hidden>
         <AppText variant="small" tone="muted" style={styles.axisText}>
-          {shortDay(startDay)}
+          {formatShortDate(startDay)}
         </AppText>
         {startDay !== endDay ? (
           <AppText variant="small" tone="muted" style={styles.axisText}>
-            {shortDay(endDay)}
+            {formatShortDate(endDay)}
           </AppText>
         ) : null}
       </View>

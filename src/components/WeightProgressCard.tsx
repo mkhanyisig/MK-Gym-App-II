@@ -7,7 +7,7 @@ import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { CHART_HEIGHT, WeightProgressChart } from '@/components/WeightProgressChart';
 import { useWeightProgress } from '@/hooks/useWeightProgress';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatShortDate } from '@/lib/format';
 import { formatWeight, type UnitSystem } from '@/lib/units';
 import {
   buildProgress,
@@ -25,9 +25,11 @@ const TREND_ARROW = { up: '↑', down: '↓', same: '→' } as const;
 /**
  * The Weight Progress card on Form (#40). Top to bottom:
  * - an insight row: the shown Day's Daily average (the latest Day until you pick one),
- *   its date and how many Weigh-ins it averages, plus the trend across the range;
+ *   its date and how many Weigh-ins it averages (#40 A9);
  * - range chips (always opening on 7 days, not saved, #39 D8);
- * - the chart, or an empty state. "Log a weigh-in" opens the existing Weight screen (D9d).
+ * - the chart, or an empty state. "Log a weigh-in" opens the existing Weight screen (D9d);
+ * - with two or more Days, the change from the first to the last recorded Day in the
+ *   range: an exact difference of two Daily averages, nothing smoothed or predicted (A8).
  */
 export function WeightProgressCard({ units }: { units: UnitSystem }) {
   const { colors } = useAppTheme();
@@ -88,15 +90,40 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
         />
         <AppText variant="small" tone="muted" style={styles.hint}>
           {progress.points.length === 1
-            ? 'Log another Day to start your trend.'
+            ? 'One recorded Day. Record at least one more Day in this range to see a trend.'
             : 'Tap or drag the chart to see a Day.'}
         </AppText>
+        {trend ? (
+          <View
+            style={[styles.trend, { borderTopColor: colors.border }]}
+            accessible
+            accessibilityLabel={`Change from first to last recorded Day, ${trend.spoken}, ${formatDate(
+              progress.points[0].day,
+            )} to ${formatDate(progress.points[progress.points.length - 1].day)}`}
+          >
+            <AppText variant="label" tone="muted">
+              First to last recorded Day
+            </AppText>
+            <View style={styles.trendRow}>
+              <AppText variant="body">
+                {trend.direction === 'same'
+                  ? `${TREND_ARROW.same} No change`
+                  : `${TREND_ARROW[trend.direction]} ${trend.value.replace(/^[+−]/, '')} ${trend.unit}`}
+              </AppText>
+              <AppText variant="small" tone="muted">
+                {formatShortDate(progress.points[0].day)} →{' '}
+                {formatShortDate(progress.points[progress.points.length - 1].day)}
+              </AppText>
+            </View>
+          </View>
+        ) : null}
       </>
     );
   }
 
   const weight = shown ? formatWeight(shown.averageKg, units) : null;
   const isSelected = shown !== null && shown.day === selectedDay;
+  const headline = isSelected ? 'Daily average' : 'Daily average · Latest';
 
   return (
     <Card style={styles.card}>
@@ -105,12 +132,12 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
           <View
             style={styles.insight}
             accessible
-            accessibilityLabel={`${isSelected ? 'Selected' : 'Latest'}, ${weight.spoken}, ${formatDate(shown.day)}, ${
+            accessibilityLabel={`${headline}, ${weight.spoken}, ${formatDate(shown.day)}, ${
               shown.count >= 2 ? `average of ${shown.count} weigh-ins` : '1 weigh-in'
             }`}
           >
             <AppText variant="label" tone="muted">
-              {isSelected ? 'Selected' : 'Latest'}
+              {headline}
             </AppText>
             <AppText variant="metric">
               {weight.value}
@@ -120,22 +147,6 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
               {formatDate(shown.day)} · {shown.count >= 2 ? `avg of ${shown.count} weigh-ins` : '1 weigh-in'}
             </AppText>
           </View>
-          {trend ? (
-            <View
-              style={[styles.trend, { borderColor: colors.border, backgroundColor: colors.background }]}
-              accessible
-              accessibilityLabel={`Trend, ${trend.spoken}, ${rangeLabel(range)}`}
-            >
-              <AppText variant="body" style={{ color: colors.chart }}>
-                {trend.direction === 'same'
-                  ? `${TREND_ARROW.same} Stable`
-                  : `${TREND_ARROW[trend.direction]} ${trend.value.replace(/^[+−]/, '')} ${trend.unit}`}
-              </AppText>
-              <AppText variant="small" tone="muted" style={styles.trendNote}>
-                {rangeLabel(range)}
-              </AppText>
-            </View>
-          ) : null}
         </View>
       ) : null}
 
@@ -165,21 +176,15 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
-  header: {
+  header: { flexDirection: 'row' },
+  insight: { flexShrink: 1, gap: 2 },
+  trend: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: spacing.xs },
+  trendRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  insight: { flexShrink: 1, gap: 2 },
-  trend: {
-    alignItems: 'flex-end',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  trendNote: { fontSize: 11, lineHeight: 15 },
   chips: { flexDirection: 'row', gap: spacing.xs },
   chip: {
     flex: 1,
