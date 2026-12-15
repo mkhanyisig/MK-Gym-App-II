@@ -10,7 +10,6 @@ import {
   rangeBounds,
   rangeStart,
   rangeTrend,
-  readout,
   shownPoint,
   xFor,
   yFor,
@@ -208,16 +207,6 @@ describe('positions and selection', () => {
     expect(nearestPoint(points, 100, start, end, width)?.day).toBe('2026-12-11');
     expect(nearestPoint([point(TODAY)], 10, TODAY, TODAY, width)?.day).toBe(TODAY);
     expect(nearestPoint([], 10, start, end, width)).toBeNull();
-  });
-
-  it('reads out the Day and Daily average, with "avg of N" only for two or more', () => {
-    expect(readout({ day: TODAY, averageKg: 80.4, count: 3, value: 80.4, weighIns: [] }, 'metric')).toEqual({
-      text: `${formatDate(TODAY)} · 80.4 kg · avg of 3`,
-      spoken: `${formatDate(TODAY)}, 80.4 kilograms, average of 3 weigh-ins`,
-    });
-    expect(readout({ day: TODAY, averageKg: 80, count: 1, value: 80, weighIns: [] }, 'imperial').text).toBe(
-      `${formatDate(TODAY)} · 176.4 lbs`,
-    );
   });
 });
 

@@ -196,18 +196,6 @@ export function shownPoint(
   return points.find((p) => p.day === selectedDay) ?? points[points.length - 1] ?? null;
 }
 
-/** The selected-value row, e.g. "Tue, Dec 9, 2026 · 80.4 kg · avg of 3" (#39 D6). */
-export function readout(point: ProgressPoint, units: UnitSystem): { text: string; spoken: string } {
-  const weight = formatWeight(point.averageKg, units);
-  const date = formatDate(point.day);
-  const avg = point.count >= 2 ? ` · avg of ${point.count}` : '';
-  const spokenAvg = point.count >= 2 ? `, average of ${point.count} weigh-ins` : '';
-  return {
-    text: `${date} · ${weight?.value} ${weight?.unit}${avg}`,
-    spoken: `${date}, ${weight?.spoken}${spokenAvg}`,
-  };
-}
-
 /** X position of a Day across `width`. A one-Day domain sits in the middle. */
 export function xFor(day: string, startDay: string, endDay: string, width: number): number {
   const span = dayNumber(endDay) - dayNumber(startDay);
