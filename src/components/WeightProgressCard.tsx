@@ -26,8 +26,9 @@ const TREND_ARROW = { up: '↑', down: '↓', same: '→' } as const;
 /**
  * The Weight Progress card on Form (#40). Top to bottom:
  * - an insight row: the shown Day's Daily average (the latest Day until you pick one),
- *   its date and how many Weigh-ins it averages (#40 A9). Tapping it expands that Day's
- *   Weigh-ins, read-only, with a link to edit them on the Weight screen (A12, A13);
+ *   its date and how many Weigh-ins it averages (#40 A9). Tapping a point on the chart
+ *   (or the headline) expands that Day's Weigh-ins, read-only, with a link to edit them
+ *   on the Weight screen; tapping the same point again collapses them (A12, A13);
  * - range chips (always opening on 7 days, not saved, #39 D8);
  * - the chart, or an empty state. "Log a weigh-in" opens the existing Weight screen (D9d);
  * - with two or more Days, the change from the first to the last recorded Day in the
@@ -38,8 +39,8 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
   const [range, setRange] = useState<ProgressRange>(DEFAULT_PROGRESS_RANGE);
   // A selection belongs to the range it was made in, so switching range resets it.
   const [selection, setSelection] = useState<{ range: ProgressRange; day: string } | null>(null);
-  // The Weigh-ins breakdown: collapsed by default, kept open while you pick other Days,
-  // and collapsed again whenever the range changes (#40 A13).
+  // The Weigh-ins breakdown: collapsed by default; a tapped point (or the headline)
+  // toggles it, a drag keeps it as it is, and changing range collapses it (#40 A13).
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const changeRange = (next: ProgressRange) => {
     setRange(next);
@@ -50,6 +51,13 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
   const progress = useMemo(() => buildProgress(days, range, today, units), [days, range, today, units]);
   const selectedDay = selection?.range === range ? selection.day : null;
   const shown = shownPoint(progress.points, selectedDay);
+  // Tapping a point opens that Day's Weigh-ins; tapping the same point again closes
+  // them. Tapping a different point switches the list to that Day (#40 A13).
+  const tapDay = (day: string) => {
+    const sameDayOpen = breakdownOpen && shown?.day === day;
+    setSelection({ range, day });
+    setBreakdownOpen(!sameDayOpen);
+  };
   const trend = rangeTrend(progress.points, units);
 
   let body;
@@ -96,6 +104,7 @@ export function WeightProgressCard({ units }: { units: UnitSystem }) {
           units={units}
           shownDay={shown.day}
           onSelect={(day) => setSelection({ range, day })}
+          onTap={tapDay}
         />
         <AppText variant="small" tone="muted" style={styles.hint}>
           {progress.points.length === 1

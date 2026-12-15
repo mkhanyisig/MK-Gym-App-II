@@ -26,7 +26,10 @@ type Props = {
   units: UnitSystem;
   /** The Day highlighted on the chart: the one the insight row shows. */
   shownDay: string | null;
+  /** A horizontal drag moved to this Day: select it, nothing else. */
   onSelect: (day: string) => void;
+  /** A tap landed nearest this Day's point (the card toggles its Weigh-ins). */
+  onTap: (day: string) => void;
 };
 
 /**
@@ -35,7 +38,7 @@ type Props = {
  * between Days next to each other on the calendar, so a missing Day is empty space
  * (#39 D1). Screen readers get the range summary instead of the graphic.
  */
-export function WeightProgressChart({ progress, units, shownDay, onSelect }: Props) {
+export function WeightProgressChart({ progress, units, shownDay, onSelect, onTap }: Props) {
   const { colors } = useAppTheme();
   const [width, setWidth] = useState(0);
   // Where the current touch began (page coordinates), to tell a tap or horizontal drag
@@ -58,10 +61,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
   const gridlines = [yMax, (yMin + yMax) / 2, yMin];
   const labelled = [yMax, yMin];
 
-  const select = (event: GestureResponderEvent) => {
-    const point = nearestPoint(points, event.nativeEvent.locationX - INSET_X, startDay, endDay, plotWidth);
-    if (point) onSelect(point.day);
-  };
+  const dayAt = (event: GestureResponderEvent) =>
+    nearestPoint(points, event.nativeEvent.locationX - INSET_X, startDay, endDay, plotWidth)?.day ?? null;
   /** The gesture so far: a tap, a horizontal drag (selects) or a vertical move (scrolls). */
   const kindOf = (event: GestureResponderEvent) => {
     const start = touchStart.current;
@@ -185,8 +186,8 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
           : null}
 
         {/* Touch layer, using the built-in responder system (#40 A11). Nothing is selected
-            when a finger lands: only a tap (released without moving) or a horizontal drag
-            selects. A vertical move does nothing here and Form's ScrollView takes it over,
+            when a finger lands: a tap (released without moving) reports the nearest Day to
+            the card, and a horizontal drag selects as it moves. A vertical move does nothing here and Form's ScrollView takes it over,
             so scrolling past the chart never changes the selection. */}
         <View
           style={StyleSheet.absoluteFill}
@@ -197,10 +198,12 @@ export function WeightProgressChart({ progress, units, shownDay, onSelect }: Pro
             touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
           }}
           onResponderMove={(e) => {
-            if (kindOf(e) === 'horizontal') select(e);
+            const day = kindOf(e) === 'horizontal' ? dayAt(e) : null;
+            if (day) onSelect(day);
           }}
           onResponderRelease={(e) => {
-            if (kindOf(e) === 'tap') select(e);
+            const day = kindOf(e) === 'tap' ? dayAt(e) : null;
+            if (day) onTap(day);
             touchStart.current = null;
           }}
           onResponderTerminate={() => {
